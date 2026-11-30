@@ -27,7 +27,8 @@ begin
 end $$;
 
 grant execute on function create_household(text, text) to authenticated;
-revoke execute on function new_invite_code() from public, anon;
+-- Only create_household (which runs as the owner) needs it.
+revoke execute on function new_invite_code() from public, anon, authenticated;
 
 -- Give existing households a 6-character code. Share the new code from the Household page.
 update households set invite_code = new_invite_code() where length(invite_code) <> 9;
