@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan groceries</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+a{color:#2A4B3A}a:hover{color:#1F3A2C}
+.pg{width:100%;min-height:100vh;background:#FBF6EC;font-family:'Nunito Sans',system-ui,sans-serif;color:#2B1D14;font-size:16px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px;box-sizing:border-box}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;min-height:72px;padding-top:8px;padding-bottom:8px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:700;color:#2B1D14;text-decoration:none}
+.logo:hover{color:#2B1D14}
+.mark{width:40px;height:40px;border-radius:12px;background:#2A4B3A;color:#fff;display:flex;align-items:center;justify-content:center}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+.nav a{font-weight:700;color:#4A3A2E;text-decoration:none;padding:10px 2px;border-bottom:2px solid transparent}
+.nav a.on{color:#2B1D14;border-bottom-color:#D9661F}
+.srch{flex:1 1 220px;max-width:320px;margin-left:auto;position:relative}
+.srch input{width:100%;box-sizing:border-box;height:44px;border-radius:22px;border:1px solid #DCCDB4;background:#fff;padding:0 16px 0 42px;font-family:inherit;font-size:15px;color:#2B1D14}
+.srch svg{position:absolute;left:15px;top:13px}
+.av{width:44px;height:44px;border-radius:22px;background:#E9F0E1;color:#1F3A2C;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:none}
+.card{background:#fff;border:1px solid #E8DCC8;border-radius:16px;padding:24px;box-sizing:border-box}
+.lbl{display:block;font-size:15px;font-weight:700;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #DCCDB4;background:#fff;font-family:inherit;font-size:14px;font-weight:600;color:#2B1D14;cursor:pointer}
+.chip.on{background:#F8E6D8;border:2px solid #D9661F;color:#7A3317}
+.x{width:26px;height:26px;border-radius:13px;border:0;background:#F2E9D9;display:flex;align-items:center;justify-content:center;color:#4A3A2E;padding:0;cursor:pointer}
+.sq{width:44px;height:44px;border-radius:12px;border:1px solid #DCCDB4;background:#fff;display:flex;align-items:center;justify-content:center;color:#2B1D14;padding:0;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:12px;background:#2A4B3A;color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box}
+.btn:hover{color:#fff;background:#1F3A2C}
+.dish{display:flex;flex-direction:column;border-radius:16px;background:#fff;border:1px solid #E8DCC8;overflow:hidden;cursor:pointer;position:relative}
+.dish.on{border:2px solid #2A4B3A}
+.ph{height:130px;display:flex;align-items:flex-start;justify-content:space-between;padding:12px;box-sizing:border-box}
+.ck{width:22px;height:22px;accent-color:#2A4B3A;margin:0}
+.src{font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,0.92);color:#4A3A2E}
+.cost{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="pg">
+<header style="border-bottom: 1px solid #E8DCC8">
+<div class="wrap hdr">
+<a class="logo" href="Dashboard.dc.html" aria-label="Food Magic home"><img src="assets/logo.png" alt="Food Magic" width="138" height="48" style="display: block"></a>
+<nav class="nav" aria-label="Main"><a href="Dashboard.dc.html">Dashboard</a><a href="Fridge.dc.html">Fridge</a><a class="on" href="GroceryPlan.dc.html" aria-current="page">Grocery</a><a href="Cook.dc.html">Cook</a></nav>
+<div class="srch"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5B4E" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" aria-label="Search recipes and ingredients" placeholder="Search recipes and ingredients"></div>
+<a class="av" href="Household.dc.html" aria-label="Household and profile">A</a>
+</div>
+</header>
+<main class="wrap" style="padding-top: 40px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; gap: 16px; align-items: center"><img src="assets/icon-grocery.png" alt="" width="72" height="72" style="display: block; flex: none"><div><div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8E3B1C">New grocery list</div><h1 style="font-size: 40px; line-height: 1.15">Plan your groceries</h1><p style="margin: 0; color: #6B5B4E">Set your budget, then pick dishes. You only pay for what's missing from your fridge.</p></div></div>
+<a href="GroceryTickets.dc.html" style="font-weight: 700; text-decoration: none">Saved tickets (2)</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 22px">
+<div>
+<label class="lbl" for="budget">1. Budget</label>
+<div style="display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 16px; border-radius: 12px; border: 2px solid #2A4B3A; background: #fff"><span style="font-size: 22px; font-weight: 700; color: #6B5B4E">₱</span><input id="budget" type="text" inputmode="numeric" value="1,500" style="border: 0; outline: 0; width: 100%; font-family: inherit; font-size: 24px; font-weight: 700; color: #2B1D14; background: transparent"></div>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0"><legend class="lbl">2. Food type</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="chip" type="button">Breakfast</button><button class="chip on" type="button" aria-pressed="true">Lunch</button><button class="chip on" type="button" aria-pressed="true">Dinner</button><button class="chip" type="button">Snack</button><button class="chip" type="button">Dessert</button><button class="chip" type="button">Drink</button></div></fieldset>
+<div><span class="lbl">3. How many people?</span>
+<div style="display: flex; align-items: center; gap: 14px"><button class="sq" type="button" aria-label="Fewer people"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button><span style="font-size: 26px; font-weight: 700; min-width: 32px; text-align: center">4</span><button class="sq" type="button" aria-label="More people"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+<div><span class="lbl">4. Leave out</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span class="chip" style="padding-right: 7px">Ampalaya<button class="x" type="button" aria-label="Remove ampalaya"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+<span class="chip" style="padding-right: 7px">Liver<button class="x" type="button" aria-label="Remove liver"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+<span class="chip" style="padding-right: 7px">Cilantro<button class="x" type="button" aria-label="Remove cilantro"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+<button class="chip" type="button" style="border-style: dashed">+ Add</button>
+</div>
+<p style="margin: 8px 0 0; font-size: 13px; color: #6B5B4E">From your saved dislikes. Changes only apply to this list.</p></div>
+</aside>
+<section style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px"><h2 style="font-size: 24px">5. Pick dishes</h2><span style="font-size: 14px; color: #6B5B4E">Lunch and dinner · 4 people · cost of missing items</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px">
+<label class="dish on"><div class="ph" style="background: #6F8A4E"><input class="ck" type="checkbox" checked aria-label="Sinigang na baboy"><span class="src">Our recipes</span></div><div style="padding: 12px 14px 14px; display: flex; justify-content: space-between; gap: 8px"><span><h3 style="font-size: 17px">Sinigang na baboy</h3><span style="font-size: 13px; color: #6B5B4E">Lunch · 6 to buy</span></span><span class="cost">₱520</span></div></label>
+<label class="dish on"><div class="ph" style="background: #B0884A"><input class="ck" type="checkbox" checked aria-label="Chicken tinola"><span class="src">Our recipes</span></div><div style="padding: 12px 14px 14px; display: flex; justify-content: space-between; gap: 8px"><span><h3 style="font-size: 17px">Chicken tinola</h3><span style="font-size: 13px; color: #6B5B4E">Dinner · 3 to buy</span></span><span class="cost">₱310</span></div></label>
+<label class="dish on"><div class="ph" style="background: #B88A3A"><input class="ck" type="checkbox" checked aria-label="Pancit canton"><span class="src">Our recipes</span></div><div style="padding: 12px 14px 14px; display: flex; justify-content: space-between; gap: 8px"><span><h3 style="font-size: 17px">Pancit canton</h3><span style="font-size: 13px; color: #6B5B4E">Lunch · 5 to buy</span></span><span class="cost">₱410</span></div></label>
+<label class="dish"><div class="ph" style="background: #6E5A7E"><input class="ck" type="checkbox" aria-label="Tortang talong"><span class="src">Our recipes</span></div><div style="padding: 12px 14px 14px; display: flex; justify-content: space-between; gap: 8px"><span><h3 style="font-size: 17px">Tortang talong</h3><span style="font-size: 13px; color: #1F3A2C; font-weight: 700">Nothing to buy</span></span><span class="cost">₱0</span></div></label>
+<label class="dish"><div class="ph" style="background: #A35F3E"><input class="ck" type="checkbox" aria-label="Garlic butter salmon"><span class="src">Spoonacular</span></div><div style="padding: 12px 14px 14px; display: flex; justify-content: space-between; gap: 8px"><span><h3 style="font-size: 17px">Garlic butter salmon</h3><span style="font-size: 13px; color: #6B5B4E">Dinner · 4 to buy</span></span><span class="cost">₱640</span></div></label>
+<label class="dish" style="background: #FFF8F1"><div class="ph" style="background: #7A4A2A"><input class="ck" type="checkbox" aria-label="Kare-kare"><span class="src">Our recipes</span></div><div style="padding: 12px 14px 14px; display: flex; justify-content: space-between; gap: 8px"><span><h3 style="font-size: 17px">Kare-kare</h3><span style="font-size: 13px; color: #8E3B1C; font-weight: 700">More than your ₱260 left</span></span><span class="cost" style="color: #8E3B1C">₱980</span></div></label>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 18px 20px; border-radius: 16px; background: #2B1D14; color: #FBF6EC">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><span>3 dishes selected</span><span><b style="font-size: 20px">₱1,240</b> of ₱1,500</span></div>
+<div style="height: 8px; border-radius: 4px; background: #4A3A2E"><div style="width: 83%; height: 8px; border-radius: 4px; background: #A9C98F"></div></div>
+</div>
+<a class="btn" href="GroceryList.dc.html" style="background: #D9661F">Make shopping list</a>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

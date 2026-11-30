@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Confirm cooked</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+a{color:#2A4B3A}a:hover{color:#1F3A2C}
+.pg{width:100%;min-height:100vh;background:rgba(43,29,20,0.55);font-family:'Nunito Sans',system-ui,sans-serif;color:#2B1D14;font-size:16px;line-height:1.5;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:700;color:#6B5B4E;text-align:left;padding:8px 0;border-bottom:1px solid #E8DCC8}
+td{padding:10px 0;border-bottom:1px solid #F1E8D8;font-size:15px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border-radius:12px;background:#2A4B3A;color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box}
+.btn:hover{color:#fff;background:#1F3A2C}
+.btn2{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border-radius:12px;background:#fff;border:1px solid #DCCDB4;color:#2B1D14;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box}
+.btn2:hover{color:#2B1D14}
+</style>
+</helmet>
+<div class="pg">
+<div role="dialog" aria-modal="true" aria-labelledby="t" style="width: 100%; max-width: 560px; background: #FBF6EC; border-radius: 20px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 48px rgba(43,29,20,0.3)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div><h1 id="t" style="font-size: 28px; line-height: 1.2">Cooked chicken adobo?</h1><p style="margin: 4px 0 0; color: #6B5B4E">These amounts will come out of your fridge.</p></div>
+<a href="Recipe.dc.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #4A3A2E; flex: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</div>
+<table>
+<thead><tr><th scope="col">Ingredient</th><th scope="col" class="num">Used</th><th scope="col" class="num">Left in fridge</th></tr></thead>
+<tbody>
+<tr><td>Chicken thigh</td><td class="num" style="color: #7A3317">−1,000 g</td><td class="num"><b>200 g</b></td></tr>
+<tr><td>Garlic</td><td class="num" style="color: #7A3317">−1 head</td><td class="num"><b>2 heads</b></td></tr>
+<tr><td>Bay leaves</td><td class="num" style="color: #7A3317">−3 pc</td><td class="num"><b>9 pc</b></td></tr>
+<tr><td>Whole peppercorns</td><td class="num" style="color: #7A3317">−5 g</td><td class="num"><b>45 g</b></td></tr>
+</tbody>
+</table>
+<p style="margin: 0; font-size: 14px; color: #6B5B4E">Staples (soy sauce, vinegar, oil, water) aren't deducted.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end"><a class="btn2" href="Recipe.dc.html">Not yet</a><a class="btn" href="Dashboard.dc.html">Confirm and update fridge</a></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

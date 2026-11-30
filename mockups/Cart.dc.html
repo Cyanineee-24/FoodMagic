@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cart check-in</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+a{color:#2A4B3A}a:hover{color:#1F3A2C}
+.pg{width:100%;min-height:100vh;background:#FBF6EC;font-family:'Nunito Sans',system-ui,sans-serif;color:#2B1D14;font-size:16px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px;box-sizing:border-box}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;min-height:72px;padding-top:8px;padding-bottom:8px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:700;color:#2B1D14;text-decoration:none}
+.logo:hover{color:#2B1D14}
+.mark{width:40px;height:40px;border-radius:12px;background:#2A4B3A;color:#fff;display:flex;align-items:center;justify-content:center}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+.nav a{font-weight:700;color:#4A3A2E;text-decoration:none;padding:10px 2px;border-bottom:2px solid transparent}
+.nav a.on{color:#2B1D14;border-bottom-color:#D9661F}
+.srch{flex:1 1 220px;max-width:320px;margin-left:auto;position:relative}
+.srch input{width:100%;box-sizing:border-box;height:44px;border-radius:22px;border:1px solid #DCCDB4;background:#fff;padding:0 16px 0 42px;font-family:inherit;font-size:15px;color:#2B1D14}
+.srch svg{position:absolute;left:15px;top:13px}
+.av{width:44px;height:44px;border-radius:22px;background:#E9F0E1;color:#1F3A2C;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:none}
+.card{background:#fff;border:1px solid #E8DCC8;border-radius:16px;padding:24px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:12px;background:#2A4B3A;color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box}
+.btn:hover{color:#fff;background:#1F3A2C}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{font-size:13px;font-weight:700;color:#6B5B4E;text-align:left;padding:12px 16px;border-bottom:1px solid #E8DCC8;background:#FBF6EC}
+td{padding:12px 16px;border-bottom:1px solid #F1E8D8;font-size:15px;vertical-align:middle}
+.amt{width:90px;box-sizing:border-box;height:40px;border-radius:10px;border:1px solid #DCCDB4;background:#fff;padding:0 10px;font-family:inherit;font-size:15px;color:#2B1D14;text-align:right}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#F1E8D8}
+.sb{height:36px;padding:0 14px;border-radius:9px;border:0;background:transparent;font-family:inherit;font-size:14px;font-weight:700;color:#4A3A2E;cursor:pointer}
+.sb.yes{background:#2A4B3A;color:#fff}
+.sb.no{background:#7A3317;color:#fff}
+</style>
+</helmet>
+<div class="pg">
+<header style="border-bottom: 1px solid #E8DCC8">
+<div class="wrap hdr">
+<a class="logo" href="Dashboard.dc.html" aria-label="Food Magic home"><img src="assets/logo.png" alt="Food Magic" width="138" height="48" style="display: block"></a>
+<nav class="nav" aria-label="Main"><a href="Dashboard.dc.html">Dashboard</a><a class="on" href="Fridge.dc.html" aria-current="page">Fridge</a><a href="GroceryPlan.dc.html">Grocery</a><a href="Cook.dc.html">Cook</a></nav>
+<div class="srch"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5B4E" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" aria-label="Search recipes and ingredients" placeholder="Search recipes and ingredients"></div>
+<a class="av" href="Household.dc.html" aria-label="Household and profile">A</a>
+</div>
+</header>
+<main class="wrap" style="padding-top: 32px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 24px">
+<nav aria-label="Breadcrumb" style="font-size: 14px; color: #6B5B4E"><a href="Fridge.dc.html" style="font-weight: 700; text-decoration: none">Fridge</a> / Cart check-in</nav>
+<div><h1 style="font-size: 40px; line-height: 1.15">Cart check-in</h1><p style="margin: 4px 0 0; color: #6B5B4E">From the ticket <b style="color: #2B1D14">Weekend meals</b>, shopped by Ana on Nov 29. Enter how much you actually bought.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 999 1 600px; min-width: 0; background: #fff; border: 1px solid #E8DCC8; border-radius: 16px; overflow-x: auto">
+<table>
+<thead><tr><th scope="col">Item</th><th scope="col">Needed</th><th scope="col">Bought</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<tr><td><b>Pork belly</b></td><td>750 g</td><td><label style="display: flex; align-items: center; gap: 6px"><input class="amt" type="number" value="750" aria-label="Pork belly bought, grams"> g</label></td><td><div class="seg"><button class="sb yes" type="button">Bought</button><button class="sb" type="button">Not bought</button></div></td></tr>
+<tr><td><b>Kangkong</b><div style="font-size: 13px; color: #7A3317">50 g less than needed</div></td><td>250 g</td><td><label style="display: flex; align-items: center; gap: 6px"><input class="amt" type="number" value="200" aria-label="Kangkong bought, grams"> g</label></td><td><div class="seg"><button class="sb yes" type="button">Bought</button><button class="sb" type="button">Not bought</button></div></td></tr>
+<tr><td><b>Radish</b></td><td>1 pc</td><td><label style="display: flex; align-items: center; gap: 6px"><input class="amt" type="number" value="0" aria-label="Radish bought, pieces"> pc</label></td><td><div class="seg"><button class="sb" type="button">Bought</button><button class="sb no" type="button">Not bought</button></div></td></tr>
+<tr><td><b>Sinigang mix</b></td><td>1 pack</td><td><label style="display: flex; align-items: center; gap: 6px"><input class="amt" type="number" value="" aria-label="Sinigang mix bought, packs"> pk</label></td><td><div class="seg"><button class="sb" type="button">Bought</button><button class="sb" type="button">Not bought</button></div></td></tr>
+<tr><td><b>Chicken wings</b></td><td>1,000 g</td><td><label style="display: flex; align-items: center; gap: 6px"><input class="amt" type="number" value="" aria-label="Chicken wings bought, grams"> g</label></td><td><div class="seg"><button class="sb" type="button">Bought</button><button class="sb" type="button">Not bought</button></div></td></tr>
+</tbody>
+</table>
+</section>
+<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="font-size: 22px">3 of 5 checked</h2>
+<div style="height: 8px; border-radius: 4px; background: #F1E8D8"><div style="width: 60%; height: 8px; border-radius: 4px; background: #2A4B3A"></div></div>
+<ul style="margin: 0; padding: 0 0 0 18px; color: #4A3A2E; font-size: 15px; display: flex; flex-direction: column; gap: 6px">
+<li>Bought amounts are added to the fridge.</li>
+<li>Items marked "not bought" stay on the ticket for next time.</li>
+<li>When every item is handled, the ticket moves to the archive.</li>
+</ul>
+<a class="btn" href="Fridge.dc.html">Add bought items to fridge</a>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

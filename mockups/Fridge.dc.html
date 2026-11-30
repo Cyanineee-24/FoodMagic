@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fridge</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+a{color:#2A4B3A}a:hover{color:#1F3A2C}
+.pg{width:100%;min-height:100vh;background:#FBF6EC;font-family:'Nunito Sans',system-ui,sans-serif;color:#2B1D14;font-size:16px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px;box-sizing:border-box}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;min-height:72px;padding-top:8px;padding-bottom:8px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:700;color:#2B1D14;text-decoration:none}
+.logo:hover{color:#2B1D14}
+.mark{width:40px;height:40px;border-radius:12px;background:#2A4B3A;color:#fff;display:flex;align-items:center;justify-content:center}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+.nav a{font-weight:700;color:#4A3A2E;text-decoration:none;padding:10px 2px;border-bottom:2px solid transparent}
+.nav a.on{color:#2B1D14;border-bottom-color:#D9661F}
+.srch{flex:1 1 220px;max-width:320px;margin-left:auto;position:relative}
+.srch input{width:100%;box-sizing:border-box;height:44px;border-radius:22px;border:1px solid #DCCDB4;background:#fff;padding:0 16px 0 42px;font-family:inherit;font-size:15px;color:#2B1D14}
+.srch svg{position:absolute;left:15px;top:13px}
+.av{width:44px;height:44px;border-radius:22px;background:#E9F0E1;color:#1F3A2C;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:none}
+.card{background:#fff;border:1px solid #E8DCC8;border-radius:16px;padding:24px;box-sizing:border-box}
+.input{width:100%;box-sizing:border-box;height:48px;border-radius:12px;border:1px solid #DCCDB4;background:#fff;padding:0 14px;font-family:inherit;font-size:16px;color:#2B1D14}
+.label{display:block;font-size:14px;font-weight:700;color:#4A3A2E;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid #DCCDB4;background:#fff;font-family:inherit;font-size:15px;font-weight:600;color:#2B1D14;cursor:pointer}
+.chip.on{background:#2B1D14;border-color:#2B1D14;color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:12px;background:#2A4B3A;color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box}
+.btn:hover{color:#fff;background:#1F3A2C}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{font-size:13px;font-weight:700;color:#6B5B4E;text-align:left;padding:12px 16px;border-bottom:1px solid #E8DCC8;background:#FBF6EC}
+td{padding:12px 16px;border-bottom:1px solid #F1E8D8;font-size:15px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:700;color:#4A3A2E;background:#F1E8D8;padding:2px 8px;border-radius:8px;margin-left:8px}
+.ib{width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:#6B5B4E;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.res{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:15px;border-top:1px solid #F1E8D8}
+</style>
+</helmet>
+<div class="pg">
+<header style="border-bottom: 1px solid #E8DCC8">
+<div class="wrap hdr">
+<a class="logo" href="Dashboard.dc.html" aria-label="Food Magic home"><img src="assets/logo.png" alt="Food Magic" width="138" height="48" style="display: block"></a>
+<nav class="nav" aria-label="Main"><a href="Dashboard.dc.html">Dashboard</a><a class="on" href="Fridge.dc.html" aria-current="page">Fridge</a><a href="GroceryPlan.dc.html">Grocery</a><a href="Cook.dc.html">Cook</a></nav>
+<div class="srch"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5B4E" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" aria-label="Search recipes and ingredients" placeholder="Search recipes and ingredients"></div>
+<a class="av" href="Household.dc.html" aria-label="Household and profile">A</a>
+</div>
+</header>
+<main class="wrap" style="padding-top: 40px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; gap: 16px; align-items: center"><img src="assets/icon-fridge.png" alt="" width="72" height="72" style="display: block; flex: none"><div><div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8E3B1C">Santos household</div><h1 style="font-size: 40px; line-height: 1.15">Fridge</h1><p style="margin: 0; color: #6B5B4E">24 ingredients · updated by Ben today, 11:20 AM</p></div></div>
+<a href="Cart.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 14px; background: #F8E6D8; color: #7A3317; text-decoration: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span><b>Cart from Weekend meals:</b> 5 items to check in</span></a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="chip on" type="button">All 24</button><button class="chip" type="button">Meat and fish 4</button><button class="chip" type="button">Produce 9</button><button class="chip" type="button">Pantry 8</button><button class="chip" type="button">Dairy and eggs 3</button></div>
+<div style="background: #fff; border: 1px solid #E8DCC8; border-radius: 16px; overflow-x: auto">
+<table>
+<thead><tr><th scope="col">Ingredient</th><th scope="col">Category</th><th scope="col" class="num">Amount</th><th scope="col">Updated</th><th scope="col"><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+<tbody>
+<tr><td><b>Chicken thigh</b></td><td>Meat and fish</td><td class="num"><b>1,200 g</b></td><td style="color: #6B5B4E">Today</td><td class="num"><a class="ib" href="EditIngredient.dc.html" aria-label="Edit chicken thigh"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></a></td></tr>
+<tr><td><b>Rice</b></td><td>Pantry</td><td class="num"><b>2,000 g</b></td><td style="color: #6B5B4E">Nov 28</td><td class="num"><button class="ib" type="button" aria-label="Edit rice"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>
+<tr><td><b>Eggs</b></td><td>Dairy and eggs</td><td class="num"><b>6 pc</b></td><td style="color: #6B5B4E">Nov 28</td><td class="num"><button class="ib" type="button" aria-label="Edit eggs"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>
+<tr><td><b>Eggplant</b></td><td>Produce</td><td class="num"><b>3 pc</b></td><td style="color: #6B5B4E">Nov 27</td><td class="num"><button class="ib" type="button" aria-label="Edit eggplant"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>
+<tr><td><b>Garlic</b></td><td>Produce</td><td class="num"><b>3 heads</b></td><td style="color: #6B5B4E">Nov 27</td><td class="num"><button class="ib" type="button" aria-label="Edit garlic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>
+<tr><td><b>Bay leaves</b></td><td>Pantry</td><td class="num"><b>12 pc</b></td><td style="color: #6B5B4E">Nov 20</td><td class="num"><button class="ib" type="button" aria-label="Edit bay leaves"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>
+<tr><td><b>Soy sauce</b><span class="tag">Staple</span></td><td>Pantry</td><td class="num"><b>350 ml</b></td><td style="color: #6B5B4E">Nov 20</td><td class="num"><button class="ib" type="button" aria-label="Edit soy sauce"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>
+<tr><td><b>Vinegar</b><span class="tag">Staple</span></td><td>Pantry</td><td class="num"><b>500 ml</b></td><td style="color: #6B5B4E">Nov 20</td><td class="num"><button class="ib" type="button" aria-label="Edit vinegar"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></td></tr>
+</tbody>
+</table>
+<div style="padding: 12px 16px; text-align: center"><a href="#" style="font-weight: 700; text-decoration: none">Show all 24</a></div>
+</div>
+</section>
+<aside class="card" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="font-size: 22px">Add ingredient</h2>
+<div>
+<label class="label" for="q">Ingredient</label>
+<input class="input" id="q" type="search" value="kang" style="border: 2px solid #2A4B3A">
+<div style="margin-top: 6px; border: 1px solid #E8DCC8; border-radius: 12px; overflow: hidden">
+<div class="res" style="border-top: 0; background: #F1F5EA; font-weight: 700"><span style="flex: 1">Kangkong</span><span style="font-size: 13px; font-weight: 600; color: #4A3A2E">grams</span></div>
+<div class="res"><span style="flex: 1">Kangkong stalks</span><span style="font-size: 13px; color: #6B5B4E">grams</span></div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><label class="label" for="amt">Amount</label><input class="input" id="amt" type="number" value="250"></div>
+<div><label class="label" for="unit">Unit</label><input class="input" id="unit" type="text" value="g (grams)" readonly style="background: #F2E9D9"></div>
+</div>
+<label style="display: flex; gap: 10px; align-items: flex-start; font-size: 15px"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #2A4B3A; margin: 2px 0 0"><span><b>Pantry staple</b><br><span style="color: #6B5B4E; font-size: 14px">Always assumed at home, never put on a shopping list</span></span></label>
+<a class="btn" href="Fridge.dc.html">Add to fridge</a>
+<p style="margin: 0; font-size: 14px; color: #6B5B4E">Can't find it? <a href="#" style="font-weight: 700; text-decoration: none">Add a new ingredient</a></p>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

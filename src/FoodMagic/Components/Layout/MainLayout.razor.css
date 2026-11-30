@@ -1,0 +1,151 @@
+.topbar {
+    border-bottom: 1px solid var(--border);
+}
+
+.hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 28px;
+    min-height: 72px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.logo img {
+    display: block;
+}
+
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+}
+
+.nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 2px;
+    box-sizing: border-box;
+    font-weight: 700;
+    color: var(--text-2);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+.nav a:hover {
+    color: var(--text);
+}
+
+.nav a.on {
+    color: var(--text);
+    border-bottom-color: var(--orange);
+}
+
+.srch {
+    flex: 1 1 220px;
+    max-width: 320px;
+    margin: 0 0 0 auto;
+    position: relative;
+}
+
+.srch input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 44px;
+    border-radius: 22px;
+    border: 1px solid var(--border-input);
+    background: #fff;
+    padding: 0 16px 0 42px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+}
+
+.srch input::placeholder {
+    color: var(--text-muted);
+}
+
+.srch svg {
+    position: absolute;
+    left: 15px;
+    top: 13px;
+    pointer-events: none;
+}
+
+.av {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    flex: none;
+}
+
+.av:hover {
+    color: var(--green-dark);
+}
+
+.content {
+    padding-top: 40px;
+    padding-bottom: 64px;
+}
+
+.skip {
+    position: absolute;
+    left: 16px;
+    top: -100px;
+    z-index: 10;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--green);
+    color: #fff;
+    font-weight: 700;
+}
+
+.skip:focus {
+    top: 12px;
+    color: #fff;
+}
+
+/* On phones the search takes its own full-width row so nothing scrolls sideways. */
+@media (max-width: 640px) {
+    .hdr {
+        gap: 8px 16px;
+    }
+
+    /* Row 1: logo + avatar. Row 2: nav. Row 3: search. */
+    .av {
+        order: 1;
+        margin-left: auto;
+    }
+
+    .nav {
+        order: 2;
+        flex-basis: 100%;
+    }
+
+    .srch {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+        margin-left: 0;
+    }
+
+    .content {
+        padding-top: 28px;
+    }
+}

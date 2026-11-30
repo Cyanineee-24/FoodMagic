@@ -1,0 +1,26 @@
+@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>Error · Food Magic</PageTitle>
+
+<div class="stack">
+    <h1 class="page-title">Something went wrong</h1>
+    <div class="banner banner-error" role="alert">
+        An error happened while processing your request. Please try again.
+    </div>
+    @if (ShowRequestId)
+    {
+        <p class="muted">Request ID: <code>@RequestId</code></p>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

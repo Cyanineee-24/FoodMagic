@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit fridge item</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+a{color:#2A4B3A}a:hover{color:#1F3A2C}
+.label{display:block;font-size:14px;font-weight:700;color:#4A3A2E;margin-bottom:6px}
+.input{width:100%;box-sizing:border-box;height:48px;border-radius:12px;border:1px solid #DCCDB4;background:#fff;padding:0 14px;font-family:inherit;font-size:16px;color:#2B1D14}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:12px;background:#2A4B3A;color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box;border:0;font-family:inherit;cursor:pointer}
+.btn:hover{color:#fff;background:#1F3A2C}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:12px;background:#fff;border:1px solid #DCCDB4;color:#2B1D14;font-weight:700;font-size:16px;text-decoration:none;box-sizing:border-box;font-family:inherit;cursor:pointer}
+.btn2:hover{color:#2B1D14}
+.card{background:#fff;border:1px solid #E8DCC8;border-radius:16px;padding:24px;box-sizing:border-box}
+.pg{width:100%;min-height:100vh;background:rgba(43,29,20,0.55);font-family:'Nunito Sans',system-ui,sans-serif;color:#2B1D14;font-size:16px;line-height:1.5;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+</style>
+</helmet>
+<div class="pg">
+<div role="dialog" aria-modal="true" aria-labelledby="t" style="width: 100%; max-width: 520px; background: #FBF6EC; border-radius: 20px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 48px rgba(43,29,20,0.3)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div><h1 id="t" style="font-size: 28px; line-height: 1.2">Edit chicken thigh</h1><p style="margin: 4px 0 0; color: #6B5B4E">Meat and fish · last updated by Ana today</p></div>
+<a href="Fridge.dc.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #4A3A2E; flex: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</div>
+<div><label class="label" for="amt">Amount in fridge</label>
+<div style="display: flex; gap: 8px; align-items: center"><button class="btn2" type="button" aria-label="Decrease by 100 g" style="width: 48px; padding: 0">−</button><input class="input" id="amt" type="number" value="1200" style="text-align: right; font-weight: 700; flex: 1"><span style="font-weight: 700; color: #4A3A2E; width: 24px">g</span><button class="btn2" type="button" aria-label="Increase by 100 g" style="width: 48px; padding: 0">+</button></div>
+<div style="font-size: 13px; color: #6B5B4E; margin-top: 4px">Tracked in grams. Set to 0 if you ran out.</div></div>
+<label style="display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid #E8DCC8; border-radius: 12px; padding: 14px; cursor: pointer"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #2A4B3A; margin: 2px 0 0; flex: none"><span><b>Treat as a pantry staple</b><span style="display: block; font-size: 14px; color: #6B5B4E">Staples are assumed on hand. They're left off grocery lists and not deducted when you cook.</span></span></label>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center">
+<button type="button" style="background: transparent; border: 0; font-family: inherit; font-size: 15px; font-weight: 700; color: #8E3B1C; min-height: 44px; padding: 0 4px; cursor: pointer">Remove from fridge</button>
+<div style="display: flex; gap: 12px"><a class="btn2" href="Fridge.dc.html">Cancel</a><a class="btn" href="Fridge.dc.html">Save</a></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

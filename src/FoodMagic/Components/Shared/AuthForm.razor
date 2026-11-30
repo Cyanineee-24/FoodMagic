@@ -1,0 +1,13 @@
+@* Right half of the auth split screen: centres a column of the given width. *@
+<section class="form-side" style="flex: 1 1 @Basis">
+    <div class="col" style="max-width: @(MaxWidth)px; gap: @(Gap)px">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public int MaxWidth { get; set; } = 420;
+    [Parameter] public int Gap { get; set; } = 28;
+    [Parameter] public string Basis { get; set; } = "420px";
+}

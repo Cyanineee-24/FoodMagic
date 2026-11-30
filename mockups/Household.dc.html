@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Household</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+a{color:#2A4B3A}a:hover{color:#1F3A2C}
+.pg{width:100%;min-height:100vh;background:#FBF6EC;font-family:'Nunito Sans',system-ui,sans-serif;color:#2B1D14;font-size:16px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px;box-sizing:border-box}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;min-height:72px;padding-top:8px;padding-bottom:8px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:700;color:#2B1D14;text-decoration:none}
+.logo:hover{color:#2B1D14}
+.mark{width:40px;height:40px;border-radius:12px;background:#2A4B3A;color:#fff;display:flex;align-items:center;justify-content:center}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+.nav a{font-weight:700;color:#4A3A2E;text-decoration:none;padding:10px 2px;border-bottom:2px solid transparent}
+.nav a.on{color:#2B1D14;border-bottom-color:#D9661F}
+.srch{flex:1 1 220px;max-width:320px;margin-left:auto;position:relative}
+.srch input{width:100%;box-sizing:border-box;height:44px;border-radius:22px;border:1px solid #DCCDB4;background:#fff;padding:0 16px 0 42px;font-family:inherit;font-size:15px;color:#2B1D14}
+.srch svg{position:absolute;left:15px;top:13px}
+.av{width:44px;height:44px;border-radius:22px;background:#2A4B3A;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:none}
+.card{background:#fff;border:1px solid #E8DCC8;border-radius:16px;padding:24px;box-sizing:border-box}
+.input{width:100%;box-sizing:border-box;height:48px;border-radius:12px;border:1px solid #DCCDB4;background:#fff;padding:0 14px;font-family:inherit;font-size:16px;color:#2B1D14}
+.label{display:block;font-size:14px;font-weight:700;color:#4A3A2E;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 8px 0 16px;border-radius:20px;border:1px solid #DCCDB4;background:#FBF6EC;font-size:15px;font-weight:600}
+.x{width:30px;height:30px;border-radius:15px;border:0;background:#F2E9D9;display:flex;align-items:center;justify-content:center;color:#4A3A2E;padding:0;cursor:pointer}
+.mem{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #F1E8D8}
+.ava{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.btn2{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:12px;background:#fff;border:1px solid #DCCDB4;color:#2B1D14;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
+</style>
+</helmet>
+<div class="pg">
+<header style="border-bottom: 1px solid #E8DCC8">
+<div class="wrap hdr">
+<a class="logo" href="Dashboard.dc.html" aria-label="Food Magic home"><img src="assets/logo.png" alt="Food Magic" width="138" height="48" style="display: block"></a>
+<nav class="nav" aria-label="Main"><a href="Dashboard.dc.html">Dashboard</a><a href="Fridge.dc.html">Fridge</a><a href="GroceryPlan.dc.html">Grocery</a><a href="Cook.dc.html">Cook</a></nav>
+<div class="srch"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5B4E" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" aria-label="Search recipes and ingredients" placeholder="Search recipes and ingredients"></div>
+<a class="av" href="Household.dc.html" aria-label="Household and profile" aria-current="page">A</a>
+</div>
+</header>
+<main class="wrap" style="padding-top: 40px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div><div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8E3B1C">Account</div><h1 style="font-size: 40px; line-height: 1.15">Household and profile</h1></div>
+<a href="Login.dc.html" class="btn2" style="color: #8E3B1C; text-decoration: none">Log out</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="card" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 18px">
+<h2 style="font-size: 24px">Santos household</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 14px; background: #F1F5EA">
+<div><div style="font-size: 13px; font-weight: 700; color: #4A3A2E">Invite code</div><div style="font-size: 26px; font-weight: 700; letter-spacing: 0.1em">FM-7K2Q</div><div style="font-size: 14px; color: #6B5B4E">Share it so family can join this fridge.</div></div>
+<button class="btn2" type="button" style="color: #1F3A2C; border-color: #C6D6B5">Copy code</button>
+</div>
+<div>
+<div style="font-weight: 700; margin-bottom: 4px">Members (3)</div>
+<div class="mem"><span class="ava" style="background: #E9F0E1; color: #1F3A2C">A</span><span style="flex: 1">Ana Santos <span style="color: #6B5B4E; font-size: 14px">(you)</span></span><span style="font-size: 13px; color: #6B5B4E">Created the household</span></div>
+<div class="mem"><span class="ava" style="background: #F5EAD2; color: #6B4512">B</span><span style="flex: 1">Ben Santos</span><span style="font-size: 13px; color: #6B5B4E">Joined Nov 12</span></div>
+<div class="mem"><span class="ava" style="background: #F8E6D8; color: #7A3317">C</span><span style="flex: 1">Carmen Santos</span><span style="font-size: 13px; color: #6B5B4E">Joined Nov 14</span></div>
+</div>
+<p style="margin: 0; font-size: 15px; color: #4A3A2E">Market prices different from ours? <a href="Prices.dc.html" style="font-weight: 700">Set household prices</a></p>
+</section>
+<section class="card" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 16px">
+<div><h2 style="font-size: 24px">My dislikes</h2><p style="margin: 4px 0 0; color: #6B5B4E">Filled in for you in Grocery and Cook. You can still change them for a single search.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span class="chip">Ampalaya<button class="x" type="button" aria-label="Remove ampalaya"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+<span class="chip">Liver<button class="x" type="button" aria-label="Remove liver"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+<span class="chip">Cilantro<button class="x" type="button" aria-label="Remove cilantro"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+</div>
+<div><label class="label" for="addd">Add a dislike</label><input class="input" id="addd" type="text" placeholder="Search ingredients, e.g. okra"></div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

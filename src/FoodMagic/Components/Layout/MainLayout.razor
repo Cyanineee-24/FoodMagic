@@ -1,0 +1,88 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Nav
+
+<div class="pg">
+    <a class="skip" href="@SkipHref">Skip to content</a>
+    <header class="topbar">
+        <div class="wrap hdr">
+            <a class="logo" href="" aria-label="Food Magic home">
+                <img src="images/logo.png" alt="Food Magic" width="138" height="48" />
+            </a>
+            <nav class="nav" aria-label="Main">
+                @foreach (var item in NavItems)
+                {
+                    var on = IsActive(item);
+                    <a href="@item.Href" class="@(on ? "on" : null)" aria-current="@(on ? "page" : null)">@item.Label</a>
+                }
+            </nav>
+            <form class="srch" role="search" @onsubmit="OnSearch" @onsubmit:preventDefault>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5B4E" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+                <input type="search" aria-label="Search recipes and ingredients" placeholder="Search recipes and ingredients" @bind="search" />
+            </form>
+            <a class="av" href="household" aria-label="Household and profile">
+                @if (string.IsNullOrEmpty(UserInitial))
+                {
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+                }
+                else
+                {
+                    @UserInitial
+                }
+            </a>
+        </div>
+    </header>
+    <main id="main" class="wrap content" tabindex="-1">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" role="alert" data-nosnippet>
+    Something went wrong. <a href="." class="reload">Reload</a>
+    <button type="button" class="dismiss" aria-label="Dismiss">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+</div>
+
+@code {
+    private sealed record NavItem(string Label, string Href, string[] Sections);
+
+    // Sections are the first URL segment; e.g. /grocery/tickets keeps "Grocery" active,
+    // /fridge/cart keeps "Fridge" active (matching the mockups).
+    private static readonly NavItem[] NavItems =
+    [
+        new("Dashboard", "", [""]),
+        new("Fridge", "fridge", ["fridge"]),
+        new("Grocery", "grocery", ["grocery"]),
+        new("Cook", "cook", ["cook"]),
+    ];
+
+    private string search = "";
+
+    // Filled in once accounts exist (Phase 1). Until then the avatar shows a person icon.
+    private string? UserInitial => null;
+
+    private string SkipHref => $"{Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0]}#main";
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    private bool IsActive(NavItem item)
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        var section = path.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+        return item.Sections.Contains(section, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void OnSearch()
+    {
+        var q = search.Trim();
+        if (q.Length > 0)
+        {
+            Nav.NavigateTo($"cook?q={Uri.EscapeDataString(q)}");
+        }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

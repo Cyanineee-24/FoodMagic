@@ -1,0 +1,34 @@
+@page "/login"
+@layout AuthLayout
+
+<PageTitle>Log in · Food Magic</PageTitle>
+
+@* Layout and copy from mockups/Login.dc.html. Supabase sign-in is wired up in Phase 1. *@
+<AuthPhoto Background="#6B4423"
+           Caption="a family table of Filipino dishes"
+           Kicker="Food Magic"
+           Headline="Cook with what's already in your fridge."
+           Text="Plan groceries within your budget, and find recipes your household can make tonight." />
+
+<AuthForm MaxWidth="420" Gap="28">
+    <img src="images/logo.png" alt="Food Magic" width="161" height="56" style="display: block" />
+    <div class="stack-sm">
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="muted" style="margin: 0">Log in to your household's kitchen.</p>
+    </div>
+    <form class="stack-form" @onsubmit:preventDefault>
+        <div>
+            <label class="label" for="email">Email</label>
+            <input class="input" id="email" type="email" autocomplete="email" />
+        </div>
+        <div>
+            <label class="label" for="pw">Password</label>
+            <input class="input" id="pw" type="password" autocomplete="current-password" />
+        </div>
+        <a href="forgot-password" class="link-sm" style="align-self: flex-end">Forgot password?</a>
+        <button type="submit" class="btn btn-lg">Log in</button>
+    </form>
+    <p class="muted" style="margin: 0; text-align: center; font-size: 15px">
+        New here? <a href="register" class="link-strong">Create an account</a>
+    </p>
+</AuthForm>

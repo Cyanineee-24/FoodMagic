@@ -1,0 +1,57 @@
+.photo {
+    color: var(--cream);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    box-sizing: border-box;
+    background-size: cover;
+    background-position: center;
+}
+
+.caption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(251, 246, 236, 0.85);
+}
+
+.copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.kicker {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #E8C3A6;
+}
+
+.headline {
+    margin: 0;
+    font-family: var(--font-head);
+    line-height: 1.15;
+    font-weight: 700;
+}
+
+.text {
+    margin: 0;
+    font-size: 17px;
+    color: rgba(251, 246, 236, 0.88);
+}
+
+@media (max-width: 640px) {
+    .photo {
+        padding: 32px 24px;
+        min-height: 280px !important;
+    }
+
+    .headline {
+        font-size: 30px !important;
+    }
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log in</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+a{color:#2A4B3A}a:hover{color:#1F3A2C}
+.pg{width:100%;min-height:100vh;background:#FBF6EC;font-family:'Nunito Sans',system-ui,sans-serif;color:#2B1D14;font-size:16px;line-height:1.5;display:flex;flex-wrap:wrap}
+.label{display:block;font-size:14px;font-weight:700;color:#4A3A2E;margin-bottom:6px}
+.input{width:100%;box-sizing:border-box;height:48px;border-radius:12px;border:1px solid #DCCDB4;background:#fff;padding:0 14px;font-family:inherit;font-size:16px;color:#2B1D14}
+.btn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:12px;background:#2A4B3A;color:#fff;font-weight:700;font-size:16px;text-decoration:none}
+.btn:hover{color:#fff;background:#1F3A2C}
+</style>
+</helmet>
+<div class="pg">
+<div style="flex: 1 1 480px; min-height: 360px; background: #6B4423; color: #FBF6EC; display: flex; flex-direction: column; justify-content: space-between; padding: 48px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: rgba(251,246,236,0.85)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Food photo: a family table of Filipino dishes</div>
+<div style="max-width: 460px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #E8C3A6">Food Magic</div>
+<p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: 40px; line-height: 1.15; font-weight: 700">Cook with what's already in your fridge.</p>
+<p style="margin: 0; font-size: 17px; color: rgba(251,246,236,0.88)">Plan groceries within your budget, and find recipes your household can make tonight.</p>
+</div>
+</div>
+<div style="flex: 1 1 420px; display: flex; align-items: center; justify-content: center; padding: 48px 24px; box-sizing: border-box">
+<div style="width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 28px">
+<img src="assets/logo.png" alt="Food Magic" width="161" height="56" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="font-size: 36px; line-height: 1.15">Welcome back</h1>
+<p style="margin: 0; color: #6B5B4E">Log in to your household's kitchen.</p>
+</div>
+<form style="display: flex; flex-direction: column; gap: 16px">
+<div><label class="label" for="email">Email</label><input class="input" id="email" type="email" value="ana@example.com"></div>
+<div><label class="label" for="pw">Password</label><input class="input" id="pw" type="password" value="password"></div>
+<a href="ForgotPassword.dc.html" style="align-self: flex-end; font-size: 14px; font-weight: 700; text-decoration: none">Forgot password?</a>
+<a class="btn" href="Dashboard.dc.html">Log in</a>
+</form>
+<p style="margin: 0; text-align: center; font-size: 15px; color: #6B5B4E">New here? <a href="Register.dc.html" style="font-weight: 700; text-decoration: none">Create an account</a></p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+/* Food Magic: global styles. Tokens come from CLAUDE.md and the mockups. */
+
+:root {
+    /* Colour */
+    --cream: #FBF6EC;
+    --green: #2A4B3A;
+    --green-dark: #1F3A2C;
+    --green-soft: #E9F0E1;
+    --green-line: #C6D6B5;
+    --orange: #D9661F;
+    --orange-logo: #E2712D;
+    --clay-soft: #F8E6D8;
+    --clay-text: #7A3317;
+    --clay-line: #E8C3A6;
+    --turmeric-soft: #F5EAD2;
+    --turmeric-text: #6B4512;
+    --text: #2B1D14;
+    --text-2: #4A3A2E;
+    --text-muted: #6B5B4E;
+    --border: #E8DCC8;
+    --border-input: #DCCDB4;
+    --border-row: #F1E8D8;
+    --error: #8E3B1C;
+    --white: #FFFFFF;
+
+    /* Type */
+    --font-head: 'Fraunces', Georgia, serif;
+    --font-body: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Shape and size */
+    --radius-card: 16px;
+    --radius-btn: 12px;
+    --btn-h: 48px;
+    --tap: 44px;
+    --max-w: 1200px;
+    --gutter: 24px;
+    --focus: 0 0 0 3px var(--cream), 0 0 0 5px var(--orange);
+}
+
+/* ---------- Base ---------- */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-x: hidden;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--font-head);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+}
+
+img, svg {
+    max-width: 100%;
+}
+
+a {
+    color: var(--green);
+}
+
+a:hover {
+    color: var(--green-dark);
+}
+
+button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+}
+
+:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+    border-radius: 6px;
+}
+
+main:focus, h1:focus {
+    outline: none;
+}
+
+/* ---------- Layout ---------- */
+
+.pg {
+    width: 100%;
+    min-height: 100vh;
+    background: var(--cream);
+}
+
+.wrap {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.stack-sm {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stack-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ---------- Type helpers ---------- */
+
+.page-title {
+    font-size: 40px;
+}
+
+.auth-title {
+    font-size: 36px;
+}
+
+.kicker {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--error);
+}
+
+.muted {
+    color: var(--text-muted);
+}
+
+.secondary {
+    color: var(--text-2);
+}
+
+.link-sm {
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.link-strong {
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    padding: 20px;
+}
+
+/* Tables sit in a horizontally scrollable card so the page never scrolls sideways. */
+.table-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow-x: auto;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: var(--btn-h);
+    padding: 0 22px;
+    border: 0;
+    border-radius: var(--radius-btn);
+    background: var(--green);
+    color: var(--white);
+    font-weight: 700;
+    font-size: 16px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: var(--green-dark);
+    color: var(--white);
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-lg {
+    height: 52px;
+}
+
+.btn-ghost {
+    background: var(--white);
+    color: var(--green);
+    border: 1px solid var(--border-input);
+}
+
+.btn-ghost:hover {
+    background: var(--green-soft);
+    color: var(--green-dark);
+}
+
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap);
+    height: var(--tap);
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-btn);
+    background: var(--white);
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+/* ---------- Forms ---------- */
+
+.label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 6px;
+}
+
+.input {
+    width: 100%;
+    height: var(--btn-h);
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border-input);
+    background: var(--white);
+    padding: 0 14px;
+    font-size: 16px;
+    color: var(--text);
+}
+
+.input[aria-invalid="true"] {
+    border-color: var(--error);
+}
+
+.field-error {
+    margin: 6px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--error);
+}
+
+/* ---------- Banners ---------- */
+
+.banner {
+    padding: 12px 16px;
+    border-radius: 14px;
+}
+
+.banner-error, .banner-warn {
+    background: var(--clay-soft);
+    color: var(--clay-text);
+}
+
+.banner-info {
+    background: var(--turmeric-soft);
+    color: var(--turmeric-text);
+}
+
+.banner-ok {
+    background: var(--green-soft);
+    color: var(--green-dark);
+}
+
+/* ---------- Blazor error bar ---------- */
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 64px 12px 24px;
+    background: var(--clay-soft);
+    color: var(--clay-text);
+    font-weight: 600;
+    box-shadow: 0 -1px 0 var(--clay-line);
+}
+
+#blazor-error-ui .dismiss {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap);
+    height: var(--tap);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 640px) {
+    .page-title {
+        font-size: 32px;
+    }
+
+    .auth-title {
+        font-size: 30px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
