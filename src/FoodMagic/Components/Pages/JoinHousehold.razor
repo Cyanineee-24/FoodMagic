@@ -45,7 +45,7 @@
             <DataAnnotationsValidator />
             <div>
                 <label class="label" for="code">Invite code</label>
-                <InputText class="input input-code" id="code" autocomplete="off" placeholder="FM-7K2Q" @bind-Value="CheckModel.InviteCode" aria-describedby="code-error" />
+                <InputText class="input input-code" id="code" autocomplete="off" placeholder="@InviteCode.Example" @bind-Value="CheckModel.InviteCode" aria-describedby="code-error" />
                 <ValidationMessage For="() => CheckModel.InviteCode" id="code-error" />
             </div>
             @if (preview is null)

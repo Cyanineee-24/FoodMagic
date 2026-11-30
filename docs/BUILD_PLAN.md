@@ -6,14 +6,14 @@ Paste the prompt in quotes into Claude Code to start a phase.
 ## Phase 0: Project setup
 "Read CLAUDE.md and docs/SPEC.md. Create the .NET 10 Blazor Web App (Interactive Server) in src/FoodMagic and an xUnit project in tests/FoodMagic.Tests, with a solution file. Add the Supabase NuGet package, a .gitignore that excludes appsettings.Development.json, and appsettings.Development.example.json with placeholder keys. Set up wwwroot/app.css with the design tokens, Google Fonts, and copy mockups/assets into wwwroot/images. Build MainLayout and AuthLayout to match the header and split layout in the mockups."
 
-Before Phase 1, create a free Supabase project, run `supabase/migrations/001_init.sql` and then `002_fix_create_household.sql` in its SQL editor, and put the URL and anon key in `appsettings.Development.json`.
+Before Phase 1, create a free Supabase project, run the files in `supabase/migrations/` in order (001, 002, 003, ...) in its SQL editor, and put the URL and anon key in `appsettings.Development.json`.
 
 ## Phase 1: Accounts and households
 Mockups: Login, Register, ForgotPassword, JoinHousehold, Household.
 "Build Phase 1 from docs/BUILD_PLAN.md: email sign-up and log in with Supabase Auth, create or join a household using the create_household / join_household / preview_household SQL functions, forgot and reset password, the Household page with invite code, members, my dislikes and log out. Protect every app page so logged-out users go to Login."
 
 ## Phase 2: Seed data
-"Write supabase/migrations/003_seed.sql: about 150 common ingredients in the Philippines with category, base unit and staple flag; default prices from DTI SRP and DA market prices with source and as_of; and at least 25 Filipino recipes (adobo, sinigang na baboy, tinola, nilaga, pancit canton, sisig, champorado, turon, kare-kare, arroz caldo, tortang talong, ginisang monggo, adobong sitaw, lumpia, menudo, caldereta, bulalo, laing, ginataang kalabasa, bistek, lugaw, halo-halo, buko juice, sago't gulaman, puto) with servings, meal types, ingredients in base units and method steps. Mark prices as sample values to check against the latest DTI and DA bulletins."
+"Write supabase/migrations/004_seed.sql: about 150 common ingredients in the Philippines with category, base unit and staple flag; default prices from DTI SRP and DA market prices with source and as_of; and at least 25 Filipino recipes (adobo, sinigang na baboy, tinola, nilaga, pancit canton, sisig, champorado, turon, kare-kare, arroz caldo, tortang talong, ginisang monggo, adobong sitaw, lumpia, menudo, caldereta, bulalo, laing, ginataang kalabasa, bistek, lugaw, halo-halo, buko juice, sago't gulaman, puto) with servings, meal types, ingredients in base units and method steps. Mark prices as sample values to check against the latest DTI and DA bulletins."
 
 ## Phase 3: Fridge
 Mockups: Fridge, EditIngredient, EmptyStates.

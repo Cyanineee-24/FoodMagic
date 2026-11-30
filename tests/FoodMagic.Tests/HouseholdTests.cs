@@ -7,15 +7,15 @@ namespace FoodMagic.Tests;
 public class HouseholdTests
 {
     [Theory]
-    [InlineData("FM-7K2Q", "FM-7K2Q")]
-    [InlineData("fm-7k2q", "FM-7K2Q")]
-    [InlineData("  FM 7K2Q ", "FM-7K2Q")]
-    [InlineData("fm7k2q", "FM-7K2Q")]
-    [InlineData("7k2q", "FM-7K2Q")]
-    [InlineData("FMXY", "FM-FMXY")]       // a bare code that happens to start with FM
-    [InlineData("FM-7K", null)]
-    [InlineData("FM-7K2", null)]
-    [InlineData("FM-7K2QX", null)]
+    [InlineData("FM-7K2Q9P", "FM-7K2Q9P")]
+    [InlineData("fm-7k2q9p", "FM-7K2Q9P")]
+    [InlineData("  FM 7K2Q9P ", "FM-7K2Q9P")]
+    [InlineData("fm7k2q9p", "FM-7K2Q9P")]
+    [InlineData("7k2q9p", "FM-7K2Q9P")]
+    [InlineData("FMXY2Q", "FM-FMXY2Q")]       // a bare code that happens to start with FM
+    [InlineData("FM-7K2Q", null)]             // old 4-character codes are no longer valid
+    [InlineData("FM-7K2Q9", null)]
+    [InlineData("FM-7K2Q9PX", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void InviteCode_is_normalized(string? input, string? expected)
@@ -37,11 +37,11 @@ public class HouseholdTests
     public void Household_parses_the_function_result()
     {
         var id = Guid.NewGuid();
-        var h = RpcJson.ParseHousehold($$"""{"id":"{{id}}","name":"Santos household","invite_code":"FM-7K2Q","created_at":"2026-11-12T03:04:05.123456+00:00"}""");
+        var h = RpcJson.ParseHousehold($$"""{"id":"{{id}}","name":"Santos household","invite_code":"FM-7K2Q9P","created_at":"2026-11-12T03:04:05.123456+00:00"}""");
 
         Assert.Equal(id, h.Id);
         Assert.Equal("Santos household", h.Name);
-        Assert.Equal("FM-7K2Q", h.InviteCode);
+        Assert.Equal("FM-7K2Q9P", h.InviteCode);
         Assert.Equal(new DateTimeOffset(2026, 11, 12, 3, 4, 5, TimeSpan.Zero), h.CreatedAt.AddTicks(-(h.CreatedAt.Ticks % TimeSpan.TicksPerSecond)));
     }
 
@@ -152,7 +152,7 @@ public class FormValidationTests
         var error = Assert.Single(Validate(form));
         Assert.Contains(nameof(RegisterForm.InviteCode), error.MemberNames);
 
-        form.InviteCode = "fm-7k2q";
+        form.InviteCode = "fm-7k2q9p";
         Assert.Empty(Validate(form));
     }
 

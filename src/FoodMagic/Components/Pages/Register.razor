@@ -83,7 +83,7 @@
                 </div>
                 <div class="if-join">
                     <label class="label" for="code">Invite code</label>
-                    <InputText class="input input-code" id="code" autocomplete="off" placeholder="FM-7K2Q" @bind-Value="Model.InviteCode" aria-describedby="code-error" />
+                    <InputText class="input input-code" id="code" autocomplete="off" placeholder="@InviteCode.Example" @bind-Value="Model.InviteCode" aria-describedby="code-error" />
                     <ValidationMessage For="() => Model.InviteCode" id="code-error" />
                 </div>
             </fieldset>

@@ -93,7 +93,7 @@ public sealed class HouseholdNameWhenCreatingAttribute : ValidationAttribute
     }
 }
 
-/// <summary>Invite code must look like FM-7K2Q. On the register form, only when joining.</summary>
+/// <summary>Invite code must look like FM-7K2Q9P. On the register form, only when joining.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class InviteCodeFormatAttribute : ValidationAttribute
 {
