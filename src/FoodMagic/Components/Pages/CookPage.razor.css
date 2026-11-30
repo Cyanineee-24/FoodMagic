@@ -1,0 +1,163 @@
+.cook {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.filters {
+    flex: 1 1 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.lbl {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    padding: 0;
+}
+
+.rad {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.rad input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--green);
+    margin: 0;
+}
+
+.people {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.sq {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border-input);
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    padding: 0;
+    cursor: pointer;
+}
+
+.sq:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.count {
+    font-size: 24px;
+    font-weight: 700;
+    min-width: 28px;
+    text-align: center;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.small {
+    font-size: 14px;
+}
+
+.only-now {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.only-now input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--green);
+    margin: 2px 0 0;
+    flex: none;
+}
+
+.add-own {
+    margin: 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-row);
+}
+
+.results {
+    flex: 999 1 600px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 18px;
+}
+
+.sec {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.sec-ok {
+    color: var(--green-dark);
+}
+
+.sec-miss {
+    color: var(--clay-text);
+    margin-top: 8px;
+}
+
+.sec-other {
+    color: var(--text-muted);
+    margin-top: 8px;
+}
+
+.searching,
+.hidden-line {
+    margin: 0;
+    color: var(--text-2);
+}
+
+@media (max-width: 640px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

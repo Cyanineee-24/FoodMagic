@@ -1,0 +1,298 @@
+@page "/cook"
+@implements IDisposable
+@inject RecipeService Recipes
+@inject HouseholdService Households
+@inject NavigationManager Nav
+@inject ILogger<CookPage> Logger
+
+<PageTitle>Cook · Food Magic</PageTitle>
+
+<h1 class="sr-only">Cook</h1>
+
+<div class="cook">
+    <aside class="card filters" aria-label="Filters">
+        <fieldset>
+            <legend class="lbl">Food type</legend>
+            @foreach (var meal in RecipeService.MealTypes)
+            {
+                <label class="rad">
+                    <input type="radio" name="meal" value="@meal" checked="@(mealType == meal)" @onchange="() => SetMealAsync(meal)" />
+                    @if (mealType == meal)
+                    {
+                        <b>@RecipeLook.MealLabel(meal)</b>
+                    }
+                    else
+                    {
+                        @RecipeLook.MealLabel(meal)
+                    }
+                </label>
+            }
+        </fieldset>
+
+        <div>
+            <span class="lbl" id="people-label">People</span>
+            <div class="people" role="group" aria-labelledby="people-label">
+                <button class="sq" type="button" aria-label="Fewer people" @onclick="() => SetPeopleAsync(people - 1)" disabled="@(people <= 1)">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14" /></svg>
+                </button>
+                <span class="count" aria-live="polite">@people</span>
+                <button class="sq" type="button" aria-label="More people" @onclick="() => SetPeopleAsync(people + 1)" disabled="@(people >= 20)">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                </button>
+            </div>
+        </div>
+
+        <div>
+            <span class="lbl">Leave out</span>
+            @if (leaveOut.Count == 0)
+            {
+                <p class="muted small" style="margin: 0">Nothing. Your dislikes on the <a href="household">Household page</a> are filled in here.</p>
+            }
+            else
+            {
+                <ul class="chips" aria-label="Ingredients left out">
+                    @foreach (var i in leaveOut)
+                    {
+                        <li><Chip Text="@RecipeMath.ShortName(i.Name)" OnRemove="() => RemoveLeaveOutAsync(i)" /></li>
+                    }
+                </ul>
+            }
+            @if (leaveOutChanged)
+            {
+                <button type="button" class="link-button small" @onclick="ResetLeaveOutAsync">Use my saved dislikes</button>
+            }
+        </div>
+
+        <label class="only-now">
+            <input type="checkbox" @bind="cookNowOnly" />
+            <span><b>Only what I can cook now</b><br /><span class="muted small">Hide recipes missing ingredients</span></span>
+        </label>
+
+        <p class="muted small add-own">Have a family recipe? <a href="cook/add" class="link-strong">Add your own recipe</a></p>
+    </aside>
+
+    <section class="results" aria-label="Recipes" aria-busy="@(loading ? "true" : "false")">
+        @if (!string.IsNullOrWhiteSpace(Search))
+        {
+            <p class="searching">Recipes matching <b>“@Search.Trim()”</b> · <a href="cook" class="link-strong">Clear search</a></p>
+        }
+
+        @if (loading)
+        {
+            <div class="grid">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="card"><LoadingSkeleton Lines="2" Blocks="1" BlockHeight="120" Label="Loading recipes" /></div>
+                }
+            </div>
+        }
+        else if (loadError is not null)
+        {
+            <div class="card stack-12">
+                <ErrorBanner Title="Couldn't load recipes." Message="@loadError" OnRetry="SearchAsync" />
+            </div>
+        }
+        else if (results is not null)
+        {
+            @if (results.SpoonacularNotice is { } notice)
+            {
+                <ErrorBanner Kind="info">@notice Showing <b>our recipes and your household's</b> only.</ErrorBanner>
+            }
+            @if (results.HiddenByDislikes > 0)
+            {
+                <p class="hidden-line">
+                    @(results.HiddenByDislikes == 1 ? "1 recipe" : $"{results.HiddenByDislikes} recipes") @(showHidden ? "with" : "hidden because of") your dislikes@(showHidden ? " are shown" : "").
+                    <button type="button" class="link-button" @onclick="ToggleHiddenAsync">@(showHidden ? "Hide them" : "Show them")</button>
+                </p>
+            }
+
+            @if (results.CookNow.Count > 0)
+            {
+                <h2 class="sec sec-ok">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+                    Cook now: you have everything
+                </h2>
+                <div class="grid">
+                    @foreach (var c in results.CookNow)
+                    {
+                        <RecipeCard Check="c" Meal="@mealType" />
+                    }
+                </div>
+            }
+
+            @if (!cookNowOnly && results.MissingFew.Count > 0)
+            {
+                <h2 class="sec sec-miss">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
+                    Missing 1 to 2 ingredients
+                </h2>
+                <div class="grid">
+                    @foreach (var c in results.MissingFew)
+                    {
+                        <RecipeCard Check="c" Meal="@mealType" />
+                    }
+                </div>
+            }
+
+            @if (!cookNowOnly && results.Others.Count > 0)
+            {
+                <h2 class="sec sec-other">Other matches: missing 3 or more</h2>
+                <div class="grid">
+                    @foreach (var c in results.Others)
+                    {
+                        <RecipeCard Check="c" Meal="@mealType" />
+                    }
+                </div>
+            }
+
+            @if (results.CookNow.Count == 0 && (cookNowOnly || (results.MissingFew.Count == 0 && results.Others.Count == 0)))
+            {
+                @if (!string.IsNullOrWhiteSpace(Search) && results.Closest is null && results.MissingFew.Count == 0)
+                {
+                    <EmptyState Title="@($"No matches for “{Search.Trim()}”")"
+                                Text="We searched our Filipino recipes and the online recipe library. Check the spelling, or add it yourself.">
+                        <a class="btn2" href="cook/add">Add your own recipe</a>
+                    </EmptyState>
+                }
+                else
+                {
+                    <EmptyState Image="images/icon-cook.png" Title="Nothing you can make right now" Text="@NothingText">
+                        @if (Closest is { } closest)
+                        {
+                            <a class="btn" href="@($"grocery?add={closest.Recipe.Key}&people={people}")">Plan groceries for it</a>
+                            <a class="btn2" href="@($"cook/recipe/{closest.Recipe.Key}?people={people}")">See the recipe</a>
+                        }
+                        else
+                        {
+                            <a class="btn" href="fridge">Update the fridge</a>
+                        }
+                    </EmptyState>
+                }
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "meal")] private string? MealParam { get; set; }
+    [SupplyParameterFromQuery(Name = "people")] private int? PeopleParam { get; set; }
+
+    private string mealType = RecipeService.MealTypeFor(DateTimeOffset.UtcNow);
+    private int people = 4;
+    private List<Ingredient> leaveOut = [];
+    private List<Ingredient> savedDislikes = [];
+    private bool leaveOutChanged;
+    private bool showHidden;
+    private bool cookNowOnly;
+
+    private CookResults? results;
+    private bool loading = true;
+    private string? loadError;
+    private CancellationTokenSource? cts;
+    private string? lastSearch;
+
+    // The nearest recipe when nothing fits: the missing-few group's first, or the overall closest.
+    private RecipeCheck? Closest => results?.MissingFew.FirstOrDefault() ?? results?.Closest;
+
+    private string NothingText => Closest is { } c
+        ? $"No {mealType} recipe for {people} uses only what's in your fridge. The closest is {c.Recipe.Name}, missing {c.MissingCount} {(c.MissingCount == 1 ? "item" : "items")}."
+        : $"No {mealType} recipe for {people} fits what's in your fridge yet. Add what you have and try again.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Coming back from a recipe keeps the meal type and number of people.
+        if (MealParam is { } meal && RecipeService.MealTypes.Contains(meal)) mealType = meal;
+        if (PeopleParam is { } p) people = Math.Clamp(p, 1, 20);
+        try
+        {
+            savedDislikes = [.. await Households.GetDislikesAsync()];
+            leaveOut = [.. savedDislikes];
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load dislikes for Cook");
+        }
+    }
+
+    // Runs on first load and when the header search changes ?q= while staying on this page.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (lastSearch == Search && results is not null) return;
+        lastSearch = Search;
+        await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        cts?.Cancel();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+
+        loading = results is null;
+        loadError = null;
+        try
+        {
+            var query = new CookQuery(mealType, people, leaveOut.Select(i => i.Id).ToHashSet(), showHidden, Search);
+            var found = await Recipes.SearchAsync(query, token);
+            if (!token.IsCancellationRequested) results = found;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Recipe search failed");
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested) loading = false;
+        }
+    }
+
+    private Task SetMealAsync(string meal)
+    {
+        mealType = meal;
+        return SearchAsync();
+    }
+
+    private Task SetPeopleAsync(int value)
+    {
+        people = Math.Clamp(value, 1, 20);
+        return SearchAsync();
+    }
+
+    private Task RemoveLeaveOutAsync(Ingredient ingredient)
+    {
+        leaveOut.RemoveAll(i => i.Id == ingredient.Id);
+        leaveOutChanged = true;
+        return SearchAsync();
+    }
+
+    private Task ResetLeaveOutAsync()
+    {
+        leaveOut = [.. savedDislikes];
+        leaveOutChanged = false;
+        return SearchAsync();
+    }
+
+    private Task ToggleHiddenAsync()
+    {
+        showHidden = !showHidden;
+        return SearchAsync();
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}

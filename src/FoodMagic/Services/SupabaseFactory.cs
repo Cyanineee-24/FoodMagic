@@ -11,6 +11,8 @@ public sealed class SupabaseFactory(IOptions<SupabaseSettings> options)
 {
     private readonly SupabaseSettings settings = options.Value;
 
+    public string Url => settings.Url;
+
     public bool IsConfigured =>
         Uri.TryCreate(settings.Url, UriKind.Absolute, out _) && !string.IsNullOrWhiteSpace(settings.Key)
         && !settings.Url.Contains("YOUR-", StringComparison.Ordinal);
@@ -25,6 +27,24 @@ public sealed class SupabaseFactory(IOptions<SupabaseSettings> options)
         }
 
         return new Client(settings.Url, settings.Key, new SupabaseOptions
+        {
+            AutoRefreshToken = false,
+            AutoConnectRealtime = false,
+        });
+    }
+
+    /// <summary>
+    /// A client with the secret service key, which bypasses Row Level Security. Server only, and only for
+    /// shared data no user owns (the Spoonacular recipe cache). Null when no service key is configured.
+    /// </summary>
+    public Client? CreateService()
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(settings.ServiceKey) || settings.ServiceKey.Contains("YOUR-", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return new Client(settings.Url, settings.ServiceKey, new SupabaseOptions
         {
             AutoRefreshToken = false,
             AutoConnectRealtime = false,

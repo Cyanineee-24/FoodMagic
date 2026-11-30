@@ -1,0 +1,270 @@
+.crumbs {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.crumbs a {
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: stretch;
+}
+
+.photo {
+    flex: 1 1 480px;
+    min-width: 0;
+    min-height: 340px;
+    max-height: 460px;
+    border-radius: 20px;
+    object-fit: cover;
+    width: 100%;
+}
+
+.photo-none {
+    display: flex;
+    align-items: flex-end;
+    padding: 16px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.intro {
+    flex: 1 1 420px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: center;
+}
+
+.title {
+    font-size: 48px;
+    line-height: 1.1;
+}
+
+.tagline {
+    margin: 0;
+    font-size: 18px;
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.fact {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 18px;
+    border-right: 1px solid var(--border);
+}
+
+.fact:last-child {
+    border-right: 0;
+}
+
+.fact dt {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.fact dd {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.people-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.people-label {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.people {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sq {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border-input);
+    background: var(--white);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.sq:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.count {
+    font-size: 20px;
+    font-weight: 700;
+    min-width: 24px;
+    text-align: center;
+}
+
+.status {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.status-ok {
+    color: var(--green-dark);
+}
+
+.status-miss {
+    color: var(--clay-text);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: flex-start;
+}
+
+.ingredients {
+    flex: 1 1 340px;
+    min-width: 0;
+}
+
+.ing-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.ing {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-row);
+}
+
+.ing:first-child {
+    border-top: 0;
+}
+
+.ok {
+    color: var(--green);
+    flex: none;
+}
+
+.no {
+    color: var(--clay-text);
+    flex: none;
+}
+
+.ing-name {
+    min-width: 0;
+}
+
+.ing-note {
+    display: block;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.q {
+    margin-left: auto;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding-left: 8px;
+}
+
+.staples {
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.method {
+    flex: 999 1 520px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.stp {
+    display: flex;
+    gap: 16px;
+}
+
+.stp p {
+    margin: 0;
+    padding-top: 6px;
+}
+
+.n {
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: var(--turmeric-soft);
+    color: var(--turmeric-text);
+    font-family: var(--font-head);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.credit {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+    .title {
+        font-size: 34px;
+    }
+
+    .photo {
+        min-height: 220px;
+    }
+}

@@ -17,6 +17,18 @@ builder.Services.AddScoped<HouseholdService>();
 builder.Services.AddScoped<FridgeService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IngredientCatalog>(); // shared ingredient list, cached for 10 minutes
+builder.Services.AddScoped<RecipeService>();
+builder.Services.AddSingleton<RecipeCache>();
+builder.Services.AddMemoryCache();
+
+// Spoonacular is only called from the server; the key never reaches the browser.
+builder.Services.Configure<SpoonacularSettings>(builder.Configuration.GetSection("Spoonacular"));
+builder.Services.AddHttpClient<SpoonacularClient>((sp, http) =>
+{
+    var settings = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SpoonacularSettings>>().Value;
+    http.BaseAddress = new Uri(settings.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(12);
+});
 
 // Auth: the Supabase session lives in an encrypted, HttpOnly cookie. See SessionRefresher.
 builder.Services.AddCascadingAuthenticationState();

@@ -1,0 +1,90 @@
+.dlg-sheet {
+    width: min(560px, calc(100vw - 32px));
+    background: var(--cream);
+    border-radius: 20px;
+    padding: 28px;
+    gap: 16px;
+}
+
+.sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.sheet-title {
+    font-size: 28px;
+    line-height: 1.2;
+}
+
+.close {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    cursor: pointer;
+}
+
+.close:hover {
+    background: var(--border-row);
+}
+
+.table-scroll {
+    overflow-x: auto;
+    position: relative;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-align: left;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+td {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-row);
+    font-size: 15px;
+}
+
+th + th,
+td + td {
+    padding-left: 12px;
+}
+
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.used {
+    color: var(--clay-text);
+}
+
+.note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: flex-end;
+}

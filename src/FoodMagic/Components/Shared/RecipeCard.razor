@@ -1,0 +1,48 @@
+@* A recipe on the Cook page (mockups/Cook.dc.html): photo, source, name, tagline or what's missing, facts. *@
+<article class="rc">
+    @if (Recipe.PhotoUrl is { } photo)
+    {
+        <div class="ph ph-img" style="background-image: url('@photo')"><span class="src">@Recipe.SourceLabel</span></div>
+    }
+    else
+    {
+        <div class="ph" style="background: @RecipeLook.ColourFor(Recipe.Name)"><span class="src">@Recipe.SourceLabel</span></div>
+    }
+    <div class="bd">
+        <h3 class="rc-title"><a href="@Href">@Recipe.Name</a></h3>
+        @if (Check.CanCookNow)
+        {
+            @if (!string.IsNullOrEmpty(Recipe.Tagline))
+            {
+                <span class="tag">@Recipe.Tagline</span>
+            }
+        }
+        else
+        {
+            <span class="miss">@RecipeMath.MissingText(Check)</span>
+        }
+        <ul class="meta">
+            @foreach (var fact in RecipeLook.Facts(Recipe))
+            {
+                <li>@fact</li>
+            }
+        </ul>
+        @if (Check.CanCookNow)
+        {
+            <a class="vr" href="@Href">View recipe <span aria-hidden="true">→</span><span class="sr-only"> for @Recipe.Name</span></a>
+        }
+        else
+        {
+            <a class="vr" href="@($"grocery?add={Recipe.Key}&people={Check.People}")">Add missing to grocery <span aria-hidden="true">→</span><span class="sr-only"> for @Recipe.Name</span></a>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public RecipeCheck Check { get; set; } = default!;
+    /// <summary>The meal type picked on the Cook page, so the recipe page's breadcrumb can show it.</summary>
+    [Parameter] public string? Meal { get; set; }
+
+    private RecipeDetail Recipe => Check.Recipe;
+    private string Href => $"cook/recipe/{Recipe.Key}?people={Check.People}" + (Meal is null ? "" : $"&meal={Meal}");
+}

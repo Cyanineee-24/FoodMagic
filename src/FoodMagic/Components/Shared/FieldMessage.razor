@@ -1,0 +1,10 @@
+@* An error under a field, linked to it with aria-describedby. Renders nothing when there's no error. *@
+@if (!string.IsNullOrEmpty(Text))
+{
+    <p id="@Id" class="field-error">@Text</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? Text { get; set; }
+}

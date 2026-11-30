@@ -1,0 +1,366 @@
+@page "/cook/add"
+@inject RecipeService Recipes
+@inject FridgeService Fridge
+@inject HouseholdService Households
+@inject NavigationManager Nav
+@inject ILogger<AddRecipePage> Logger
+
+<PageTitle>Add your own recipe · Food Magic</PageTitle>
+
+<div class="stack-24">
+    <nav aria-label="Breadcrumb" class="crumbs"><a href="cook">Cook</a> / Add your own recipe</nav>
+    <div>
+        <h1 class="page-title">Add your own recipe</h1>
+        <p class="muted" style="margin: 4px 0 0">Only your household will see it. It shows up in Grocery and Cook like any other recipe.</p>
+    </div>
+
+    <form class="layout" @onsubmit="SaveAsync" @onsubmit:preventDefault novalidate>
+        <div class="main">
+            <section class="card stack-16" aria-labelledby="basics">
+                <h2 id="basics" class="h-sm">Basics</h2>
+                <div>
+                    <label class="label" for="rn">Recipe name</label>
+                    <input class="input" id="rn" type="text" maxlength="80" @bind="name" aria-describedby="rn-error" aria-invalid="@Invalid("name")" />
+                    <FieldMessage Id="rn-error" Text="@Error("name")" />
+                </div>
+                <div>
+                    <label class="label" for="rt">Short tagline <span class="optional">(optional)</span></label>
+                    <input class="input" id="rt" type="text" maxlength="120" @bind="tagline" />
+                </div>
+                <div class="basics-grid">
+                    <div>
+                        <label class="label" for="ft">Food type</label>
+                        <select class="input" id="ft" @bind="mealType">
+                            @foreach (var meal in RecipeService.MealTypes)
+                            {
+                                <option value="@meal">@RecipeLook.MealLabel(meal)</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="sv">Serves</label>
+                        <input class="input" id="sv" type="number" min="1" max="50" inputmode="numeric" @bind="servings" aria-describedby="sv-error" aria-invalid="@Invalid("servings")" />
+                        <FieldMessage Id="sv-error" Text="@Error("servings")" />
+                    </div>
+                    <div>
+                        <label class="label" for="pt">Prep (min)</label>
+                        <input class="input" id="pt" type="number" min="0" max="1440" inputmode="numeric" @bind="prep" aria-describedby="pt-error" aria-invalid="@Invalid("prep")" />
+                        <FieldMessage Id="pt-error" Text="@Error("prep")" />
+                    </div>
+                    <div>
+                        <label class="label" for="ct">Cook (min)</label>
+                        <input class="input" id="ct" type="number" min="0" max="1440" inputmode="numeric" @bind="cook" aria-describedby="ct-error" aria-invalid="@Invalid("cook")" />
+                        <FieldMessage Id="ct-error" Text="@Error("cook")" />
+                    </div>
+                    <div>
+                        <label class="label" for="df">Difficulty</label>
+                        <select class="input" id="df" @bind="difficulty">
+                            <option>Easy</option>
+                            <option>Medium</option>
+                            <option>Hard</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card stack-12" aria-labelledby="ingredients">
+                <div>
+                    <h2 id="ingredients" class="h-sm">Ingredients</h2>
+                    <p class="help">Pick from the ingredient list so the app can match them to your fridge. Amounts are for the number of servings above.</p>
+                </div>
+                <div class="row row-head" aria-hidden="true"><span>Ingredient</span><span>Amount</span><span>Unit</span><span></span></div>
+                @for (var index = 0; index < rows.Count; index++)
+                {
+                    var i = index;
+                    var row = rows[i];
+                    <div class="ing-row">
+                        <div class="row">
+                            <input class="input @(row.Ingredient is not null ? "picked" : null)" type="search" autocomplete="off"
+                                   aria-label="Ingredient @(i + 1)" placeholder="Search, e.g. squash"
+                                   value="@row.Search" @oninput="e => OnRowSearch(row, e.Value?.ToString())"
+                                   aria-invalid="@Invalid($"row{i}")" aria-describedby="row@(i)-error" />
+                            <input class="input" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount @(i + 1)"
+                                   @bind="row.Amount" aria-invalid="@Invalid($"row{i}")" />
+                            @if (row.Ingredient is null)
+                            {
+                                <input class="input unit-box" type="text" readonly value="—" aria-label="Unit @(i + 1)" />
+                            }
+                            else
+                            {
+                                <select class="input" aria-label="Unit @(i + 1)" @bind="row.Unit">
+                                    @foreach (var unit in UnitService.UnitsFor(row.Ingredient))
+                                    {
+                                        <option value="@unit">@unit</option>
+                                    }
+                                </select>
+                            }
+                            <button class="ib" type="button" aria-label="Remove @(row.Ingredient?.Name.ToLowerInvariant() ?? $"ingredient {i + 1}")"
+                                    @onclick="() => RemoveRow(row)" disabled="@(rows.Count == 1)">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                            </button>
+                        </div>
+                        @if (row.Ingredient is null && row.Search.Trim().Length > 0)
+                        {
+                            var matches = catalog is null ? [] : IngredientCatalog.Search(catalog, row.Search, 6);
+                            @if (matches.Count == 0)
+                            {
+                                <p class="muted results-note">No ingredient called “@row.Search.Trim()”. Try another name, like “pechay” or “bok choy”.</p>
+                            }
+                            else
+                            {
+                                <ul class="results" aria-label="Matching ingredients for row @(i + 1)">
+                                    @foreach (var m in matches)
+                                    {
+                                        <li><button type="button" class="res" @onclick="() => Pick(row, m)"><span class="res-name">@m.Name</span><span class="res-unit">@UnitService.UnitWord(m.BaseUnit)</span></button></li>
+                                    }
+                                </ul>
+                            }
+                        }
+                        <FieldMessage Id="@($"row{i}-error")" Text="@Error($"row{i}")" />
+                    </div>
+                }
+                <FieldMessage Id="ing-error" Text="@Error("ingredients")" />
+                <button class="btn2 btn2-sm add-btn" type="button" @onclick="AddRow">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    Add ingredient
+                </button>
+            </section>
+
+            <section class="card stack-12" aria-labelledby="method">
+                <h2 id="method" class="h-sm">Method</h2>
+                <ol class="steps">
+                    @for (var index = 0; index < steps.Count; index++)
+                    {
+                        var i = index;
+                        <li class="step">
+                            <span class="n" aria-hidden="true">@(i + 1)</span>
+                            <label class="step-field">
+                                <span class="sr-only">Step @(i + 1)</span>
+                                <textarea class="input" rows="2" placeholder="Describe the next step" @bind="steps[i]"></textarea>
+                            </label>
+                            <button class="ib" type="button" aria-label="Remove step @(i + 1)" @onclick="() => steps.RemoveAt(i)" disabled="@(steps.Count == 1)">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                            </button>
+                        </li>
+                    }
+                </ol>
+                <FieldMessage Id="steps-error" Text="@Error("steps")" />
+                <button class="btn2 btn2-sm add-btn" type="button" @onclick="() => steps.Add(string.Empty)">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    Add step
+                </button>
+            </section>
+        </div>
+
+        <aside class="side">
+            <div class="card stack-12">
+                <h2 class="h-sm" style="font-size: 20px">Photo</h2>
+                <label for="photo" class="drop">
+                    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2" /><circle cx="12" cy="13" r="3.5" /><path d="M8 6l1.5-2h5L16 6" /></svg>
+                    @if (photo is null)
+                    {
+                        <b>Upload a photo</b>
+                        <span class="muted" style="font-size: 13px">JPG, PNG or WebP, up to 5 MB</span>
+                    }
+                    else
+                    {
+                        <b>@photo.Name</b>
+                        <span class="muted" style="font-size: 13px">@SizeText(photo.Size) · choose another to replace it</span>
+                    }
+                </label>
+                <InputFile id="photo" class="file" accept="image/jpeg,image/png,image/webp" OnChange="OnPhotoChosen" />
+                @if (photo is not null)
+                {
+                    <button type="button" class="link-button danger" @onclick="() => photo = null">Remove photo</button>
+                }
+                <FieldMessage Id="photo-error" Text="@Error("photo")" />
+            </div>
+
+            <div class="card stack-12">
+                @if (saveError is not null)
+                {
+                    <ErrorBanner Title="Couldn't save the recipe." Message="@saveError" />
+                }
+                @if (errors.Count > 0)
+                {
+                    <p class="field-error" role="alert" style="margin: 0">Check the highlighted fields.</p>
+                }
+                <button class="btn btn-block" type="submit" disabled="@saving">@(saving ? "Saving…" : "Save recipe")</button>
+                <a class="btn2 btn-block" href="cook">Cancel</a>
+                <p class="help" style="margin: 0">Saved by @(me?.FirstName ?? "you") for @(me?.Household?.Name ?? "your household"). Everyone in the household will see it.</p>
+            </div>
+        </aside>
+    </form>
+</div>
+
+@code {
+    private const long MaxPhotoBytes = 5 * 1024 * 1024;
+
+    private sealed class Row
+    {
+        public string Search = "";
+        public Ingredient? Ingredient;
+        public string Amount = "";
+        public string Unit = "";
+    }
+
+    private Me? me;
+    private IReadOnlyList<Ingredient>? catalog;
+    private string name = "";
+    private string tagline = "";
+    private string mealType = "dinner";
+    private int? servings = 4;
+    private int? prep;
+    private int? cook;
+    private string difficulty = "Easy";
+    private readonly List<Row> rows = [new(), new()];
+    private readonly List<string> steps = ["", ""];
+    private IBrowserFile? photo;
+
+    private Dictionary<string, string> errors = [];
+    private bool saving;
+    private string? saveError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            me = await Households.GetMeAsync();
+            catalog = await Fridge.GetIngredientsAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the ingredient list");
+            saveError = "Couldn't load the ingredient list. " + FriendlyErrors.For(e);
+        }
+    }
+
+    private static string SizeText(long bytes) =>
+        bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024)} KB" : $"{Math.Round(bytes / 1024m / 1024m, 1)} MB";
+
+    private string? Error(string key) => errors.GetValueOrDefault(key);
+    private string? Invalid(string key) => errors.ContainsKey(key) ? "true" : null;
+
+    private void OnRowSearch(Row row, string? text)
+    {
+        row.Search = text ?? "";
+        if (row.Ingredient is not null && !string.Equals(row.Search.Trim(), row.Ingredient.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            row.Ingredient = null;
+            row.Unit = "";
+        }
+    }
+
+    private void Pick(Row row, Ingredient ingredient)
+    {
+        row.Ingredient = ingredient;
+        row.Search = ingredient.Name;
+        row.Unit = ingredient.BaseUnit;
+    }
+
+    private void AddRow() => rows.Add(new Row());
+
+    private void RemoveRow(Row row) => rows.Remove(row);
+
+    private void OnPhotoChosen(InputFileChangeEventArgs e)
+    {
+        errors.Remove("photo");
+        var file = e.File;
+        if (file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+        {
+            errors["photo"] = "Choose a JPG, PNG or WebP image.";
+            photo = null;
+        }
+        else if (file.Size > MaxPhotoBytes)
+        {
+            errors["photo"] = "That photo is over 5 MB. Choose a smaller one.";
+            photo = null;
+        }
+        else
+        {
+            photo = file;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saveError = null;
+        var recipe = Validate();
+        if (recipe is null) return;
+
+        saving = true;
+        try
+        {
+            string? path = null;
+            if (photo is not null)
+            {
+                await using var stream = photo.OpenReadStream(MaxPhotoBytes);
+                using var buffer = new MemoryStream();
+                await stream.CopyToAsync(buffer);
+                path = await Recipes.UploadPhotoAsync(buffer.ToArray(), photo.ContentType);
+            }
+
+            var key = await Recipes.CreateAsync(recipe, path);
+            Nav.NavigateTo($"cook/recipe/{key}?people={recipe.Servings}");
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Saving a household recipe failed");
+            saveError = "Check your connection. Nothing was lost, so you can try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    /// <summary>Checks the form; fills errors and returns null if anything needs fixing.</summary>
+    private NewRecipe? Validate()
+    {
+        errors = errors.Where(e => e.Key == "photo").ToDictionary();
+        if (string.IsNullOrWhiteSpace(name)) errors["name"] = "Name the recipe, e.g. Lola Carmen's pinakbet.";
+        if (servings is null or < 1 or > 50) errors["servings"] = "Between 1 and 50.";
+        if (prep is < 0 or > 1440) errors["prep"] = "0 to 1,440 minutes.";
+        if (cook is < 0 or > 1440) errors["cook"] = "0 to 1,440 minutes.";
+
+        var ingredients = new List<(long, decimal)>();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var started = row.Search.Trim().Length > 0 || row.Amount.Trim().Length > 0;
+            if (!started) continue;
+            if (row.Ingredient is null)
+            {
+                errors[$"row{i}"] = "Choose an ingredient from the list.";
+                continue;
+            }
+
+            var amount = UnitService.ParseAmount(row.Amount);
+            var unit = string.IsNullOrEmpty(row.Unit) ? row.Ingredient.BaseUnit : row.Unit;
+            var inBase = amount is > 0 ? UnitService.ToBase(amount.Value, unit, row.Ingredient) : null;
+            if (inBase is null or <= 0)
+            {
+                errors[$"row{i}"] = "Enter an amount above 0, like 300.";
+                continue;
+            }
+            ingredients.Add((row.Ingredient.Id, decimal.Round(inBase.Value, 2)));
+        }
+        if (ingredients.Count == 0 && !errors.Keys.Any(k => k.StartsWith("row", StringComparison.Ordinal)))
+        {
+            errors["ingredients"] = "Add at least one ingredient.";
+        }
+
+        var method = steps.Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+        if (method.Count == 0) errors["steps"] = "Add at least one step.";
+
+        if (errors.Count > 0) return null;
+        return new NewRecipe(name.Trim(), string.IsNullOrWhiteSpace(tagline) ? null : tagline.Trim(), mealType, servings!.Value,
+            prep, cook, difficulty, ingredients, method);
+    }
+}

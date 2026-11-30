@@ -1,0 +1,240 @@
+.crumbs {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.crumbs a {
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.main {
+    flex: 999 1 600px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.side {
+    flex: 1 1 300px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.optional {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.basics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.help {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 6px 0 0;
+}
+
+.row {
+    align-self: stretch;   /* the card stacks its contents left-aligned; rows use the full width */
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) 44px;
+    gap: 10px;
+    align-items: center;
+}
+
+.row-head {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.ing-row {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.picked {
+    border: 2px solid var(--green);
+    padding: 0 13px;
+}
+
+.unit-box {
+    background: #F2E9D9;
+}
+
+.ib {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 0;
+    background: transparent;
+    color: var(--error);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.ib:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    max-width: 520px;
+}
+
+.results li + li .res {
+    border-top: 1px solid var(--border-row);
+}
+
+.res {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 0;
+    background: var(--white);
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.res:hover {
+    background: #F1F5EA;
+}
+
+.res-name {
+    flex: 1;
+}
+
+.res-unit {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.results-note {
+    margin: 0;
+    font-size: 14px;
+}
+
+.add-btn {
+    align-self: flex-start;
+}
+
+.steps {
+    align-self: stretch;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.step {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.step-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.step-field textarea {
+    height: auto;
+    min-height: 72px;
+    padding: 12px 14px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.n {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    background: var(--turmeric-soft);
+    color: var(--turmeric-text);
+    font-family: var(--font-head);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin-top: 8px;
+}
+
+.drop {
+    align-self: stretch;
+    height: 180px;
+    border-radius: 14px;
+    border: 2px dashed var(--border-input);
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--text-2);
+    cursor: pointer;
+    text-align: center;
+    padding: 12px;
+    word-break: break-word;
+}
+
+.drop:hover {
+    border-color: var(--green-line);
+}
+
+/* The real file input is visually hidden; its label is the drop area. Keyboard focus shows on the label. */
+::deep .file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.side:has(.file:focus-visible) .drop {
+    box-shadow: var(--focus);
+}
+
+@media (max-width: 640px) {
+    .row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    }
+
+    .row > :first-child {
+        grid-column: 1 / -1;
+    }
+
+    .row-head {
+        display: none;
+    }
+}

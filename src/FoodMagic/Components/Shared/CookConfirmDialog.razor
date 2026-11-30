@@ -1,0 +1,120 @@
+@* "Cooked chicken adobo?" (mockups/CookConfirm.dc.html): what comes out of the fridge, then confirm. *@
+@inject RecipeService Recipes
+@inject ILogger<CookConfirmDialog> Logger
+
+@if (Check is not null)
+{
+    var (deductions, skipped) = RecipeMath.Deductions(Check);
+    <div class="dlg-backdrop" @onclick="CloseAsync"></div>
+    <div class="dlg dlg-sheet" role="dialog" aria-modal="true" aria-labelledby="cook-title" aria-describedby="cook-desc" @onkeydown="OnKey">
+        <div class="sheet-head">
+            <div>
+                <h2 id="cook-title" class="sheet-title">Cooked @LowerFirst(Check.Recipe.Name)?</h2>
+                <p id="cook-desc" class="muted" style="margin: 4px 0 0">
+                    @(deductions.Count > 0 ? "These amounts will come out of your fridge." : "Nothing needs to come out of your fridge.")
+                </p>
+            </div>
+            <button @ref="closeButton" type="button" class="close" aria-label="Close" @onclick="CloseAsync" disabled="@busy">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        </div>
+
+        @if (deductions.Count > 0)
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Ingredient</th><th scope="col" class="num">Used</th><th scope="col" class="num">Left in fridge</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in deductions)
+                        {
+                            <tr>
+                                <td>@d.Ingredient.Name</td>
+                                <td class="num used">−@UnitService.Format(d.Used, d.Ingredient)</td>
+                                <td class="num"><b>@UnitService.Format(d.Left, d.Ingredient)</b></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (!Check.CanCookNow)
+        {
+            <ErrorBanner Kind="warn">You're short of @string.Join(", ", Check.Missing.Select(m => m.Name.ToLowerInvariant())). Only what's in the fridge comes out.</ErrorBanner>
+        }
+        @if (Check.Staples.Count > 0)
+        {
+            <p class="note">Staples (@string.Join(", ", Check.Staples.Select(s => s.Name.ToLowerInvariant()))) aren't deducted.</p>
+        }
+        @if (skipped.Count > 0)
+        {
+            <p class="note">Not taken out: @string.Join("; ", skipped.Select(s => $"{s.Name.ToLowerInvariant()} ({s.Reason})")).</p>
+        }
+
+        @if (error is not null)
+        {
+            <ErrorBanner Title="Couldn't update the fridge." Message="@error" />
+        }
+
+        <div class="sheet-actions">
+            <button type="button" class="btn2" @onclick="CloseAsync" disabled="@busy">Not yet</button>
+            <button type="button" class="btn" @onclick="ConfirmAsync" disabled="@busy">@(busy ? "Updating…" : "Confirm and update fridge")</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public RecipeCheck? Check { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnCooked { get; set; }
+
+    private ElementReference closeButton;
+    private bool busy;
+    private string? error;
+    private RecipeCheck? focusedFor;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Check is not null && !ReferenceEquals(focusedFor, Check))
+        {
+            focusedFor = Check;
+            error = null;
+            await closeButton.FocusAsync();
+        }
+        else if (Check is null)
+        {
+            focusedFor = null;
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Recipes.CookAsync(Check!);
+            await OnCooked.InvokeAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Cooking (fridge deduction) failed");
+            error = "Check your connection. Nothing was taken out, so you can try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private Task CloseAsync() => busy ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    private static string LowerFirst(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
+}

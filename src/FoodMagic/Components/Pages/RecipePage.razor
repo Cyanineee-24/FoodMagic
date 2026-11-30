@@ -1,0 +1,275 @@
+@page "/cook/recipe/{KeyText}"
+@inject RecipeService Recipes
+@inject NavigationManager Nav
+@inject ILogger<RecipePage> Logger
+
+<PageTitle>@(recipe?.Name ?? "Recipe") · Food Magic</PageTitle>
+
+@if (loading)
+{
+    <div class="stack-24">
+        <LoadingSkeleton Lines="3" Blocks="2" BlockHeight="200" Label="Loading the recipe" />
+    </div>
+}
+else if (recipe is null || check is null)
+{
+    <div class="stack-24">
+        <nav aria-label="Breadcrumb" class="crumbs"><a href="cook">Cook</a> / Recipe</nav>
+        @if (loadError is not null)
+        {
+            <div class="card stack-12">
+                <h1 class="h-card">Couldn't load this recipe</h1>
+                <ErrorBanner Message="@loadError" OnRetry="LoadAsync" />
+            </div>
+        }
+        else
+        {
+            <EmptyState Image="images/icon-cook.png" Title="Recipe not found" Text="It may have been removed, or the link is wrong.">
+                <a class="btn" href="cook">Back to recipes</a>
+            </EmptyState>
+        }
+    </div>
+}
+else
+{
+    var meal = Meal;
+    <div class="stack-28">
+        <nav aria-label="Breadcrumb" class="crumbs">
+            <a href="@BackToCook">Cook</a>@if (meal is not null)
+            {
+                <span> / @RecipeLook.MealLabel(meal)</span>
+            } / <span aria-current="page">@recipe.Name</span>
+        </nav>
+
+        <div class="hero">
+            @if (recipe.PhotoUrl is { } photo)
+            {
+                <img class="photo" src="@photo" alt="@recipe.Name" />
+            }
+            else
+            {
+                <div class="photo photo-none" style="background: @RecipeLook.ColourFor(recipe.Name)"><span>No photo yet</span></div>
+            }
+
+            <div class="intro">
+                <div class="kicker">@RecipeLook.Kicker(recipe)</div>
+                <h1 class="title">@recipe.Name</h1>
+                @if (!string.IsNullOrEmpty(recipe.Tagline))
+                {
+                    <p class="tagline">@recipe.Tagline</p>
+                }
+
+                <dl class="facts">
+                    @if (recipe.PrepMinutes is { } prep)
+                    {
+                        <div class="fact"><dt>Prep</dt><dd>@prep min</dd></div>
+                    }
+                    @if (recipe.CookMinutes is { } cook)
+                    {
+                        <div class="fact"><dt>Cook</dt><dd>@cook min</dd></div>
+                    }
+                    @if (recipe.PrepMinutes is null && recipe.CookMinutes is null && recipe.ReadyInMinutes is { } ready)
+                    {
+                        <div class="fact"><dt>Ready in</dt><dd>@ready min</dd></div>
+                    }
+                    <div class="fact"><dt>Serves</dt><dd>@people</dd></div>
+                    @if (!string.IsNullOrEmpty(recipe.Difficulty))
+                    {
+                        <div class="fact"><dt>Difficulty</dt><dd>@recipe.Difficulty</dd></div>
+                    }
+                </dl>
+
+                <div class="people-row">
+                    <span id="people-label" class="people-label">Cooking for</span>
+                    <div class="people" role="group" aria-labelledby="people-label">
+                        <button class="sq" type="button" aria-label="Fewer people" @onclick="() => SetPeople(people - 1)" disabled="@(people <= 1)">−</button>
+                        <span class="count" aria-live="polite">@people</span>
+                        <button class="sq" type="button" aria-label="More people" @onclick="() => SetPeople(people + 1)" disabled="@(people >= 20)">+</button>
+                    </div>
+                </div>
+
+                <p class="status @(check.CanCookNow ? "status-ok" : "status-miss")" role="status">
+                    @(check.CanCookNow ? "You have everything for this." : RecipeMath.MissingText(check) + ".")
+                    @RecipeLook.ScaleNote(recipe, people)
+                </p>
+
+                @if (cookedMessage is not null)
+                {
+                    <ErrorBanner Kind="ok" Message="@cookedMessage" />
+                }
+
+                <div class="actions">
+                    <button type="button" class="btn btn-lg" @onclick="() => confirming = true">Cook this</button>
+                    @if (!check.CanCookNow)
+                    {
+                        <a class="btn2 btn-lg" href="@($"grocery?add={recipe.Key}&people={people}")">Add missing to grocery</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="body">
+            <section class="card ingredients" aria-labelledby="ing-title">
+                <h2 id="ing-title" class="h-card">Ingredients</h2>
+                <ul class="ing-list">
+                    @foreach (var line in check.Checked)
+                    {
+                        <li class="ing">
+                            @if (line.Enough)
+                            {
+                                <svg class="ok" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+                                <span class="sr-only">In the fridge:</span>
+                            }
+                            else
+                            {
+                                <svg class="no" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8" /></svg>
+                                <span class="sr-only">Missing:</span>
+                            }
+                            <span class="ing-name">
+                                @line.Name
+                                @if (line.Needed is null && line.Line.Original is { } original)
+                                {
+                                    <span class="ing-note">@original</span>
+                                }
+                            </span>
+                            <span class="q">@AmountText(line)</span>
+                        </li>
+                    }
+                    @if (check.Staples.Count > 0)
+                    {
+                        <li class="ing">
+                            <span style="width: 18px; flex: none"></span>
+                            <span class="ing-name">@string.Join(", ", check.Staples.Select(s => s.Name))</span>
+                            <span class="q staples">Staples</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <section class="method" aria-labelledby="method-title">
+                <h2 id="method-title" class="h-card">Method</h2>
+                @if (recipe.Method.Count == 0)
+                {
+                    <p class="muted">No steps were given for this recipe.@if (recipe.SourceUrl is { } url)
+                        {
+                            <text> See them on <a href="@url" target="_blank" rel="noopener">the original page</a>.</text>
+                        }</p>
+                }
+                else
+                {
+                    <ol class="steps">
+                        @for (var i = 0; i < recipe.Method.Count; i++)
+                        {
+                            <li class="stp"><span class="n" aria-hidden="true">@(i + 1)</span><p>@recipe.Method[i]</p></li>
+                        }
+                    </ol>
+                }
+                @if (recipe.Source == RecipeSource.Spoonacular)
+                {
+                    <p class="credit">
+                        Recipe from @if (recipe.SourceUrl is { } src)
+                        {
+                            <a href="@src" target="_blank" rel="noopener">@(recipe.SourceName ?? "the original site")</a>
+                        }
+                        else
+                        {
+                            @(recipe.SourceName ?? "the original site")
+                        }, found with Spoonacular.
+                    </p>
+                }
+            </section>
+        </div>
+    </div>
+
+    <CookConfirmDialog Check="@(confirming ? check : null)" OnClose="() => confirming = false" OnCooked="OnCookedAsync" />
+}
+
+@code {
+    [Parameter] public string KeyText { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "people")] private int? PeopleParam { get; set; }
+    [SupplyParameterFromQuery(Name = "meal")] private string? MealParam { get; set; }
+
+    // The meal type the user came from, else the recipe's first.
+    private string? Meal => MealParam is { } m && recipe?.MealTypes.Contains(m) == true ? m : recipe?.MealTypes.FirstOrDefault();
+    private string BackToCook => $"cook?people={people}" + (Meal is null ? "" : $"&meal={Meal}");
+
+    private RecipeDetail? recipe;
+    private IReadOnlyDictionary<long, FridgeRow> fridge = new Dictionary<long, FridgeRow>();
+    private RecipeCheck? check;
+    private int people = 4;
+    private bool loading = true;
+    private string? loadError;
+    private bool confirming;
+    private string? cookedMessage;
+    private string? loadedKey;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        people = Math.Clamp(PeopleParam ?? recipe?.Servings ?? 4, 1, 20);
+        if (loadedKey == KeyText && recipe is not null)
+        {
+            check = RecipeMath.Check(recipe, people, fridge);
+            return;
+        }
+
+        loadedKey = KeyText;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        loadError = null;
+        try
+        {
+            var key = RecipeKey.Parse(KeyText);
+            recipe = key is null ? null : await Recipes.GetAsync(key.Value);
+            if (recipe is not null)
+            {
+                people = Math.Clamp(PeopleParam ?? recipe.Servings, 1, 20);
+                fridge = await Recipes.GetFridgeAsync();
+                check = RecipeMath.Check(recipe, people, fridge);
+            }
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (SpoonacularUnavailableException e)
+        {
+            Logger.LogWarning(e, "Spoonacular recipe could not be fetched");
+            loadError = e.QuotaReached
+                ? "Today's limit for the online recipe library was reached. Try again tomorrow, or pick one of our recipes."
+                : "The online recipe library isn't answering. Try again in a moment.";
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load recipe {Key}", KeyText);
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SetPeople(int value)
+    {
+        people = Math.Clamp(value, 1, 20);
+        check = RecipeMath.Check(recipe!, people, fridge);
+        cookedMessage = null;
+        Nav.NavigateTo($"cook/recipe/{KeyText}?people={people}" + (MealParam is null ? "" : $"&meal={MealParam}"), replace: true);
+    }
+
+    private async Task OnCookedAsync()
+    {
+        confirming = false;
+        cookedMessage = $"Enjoy your {recipe!.Name.ToLowerInvariant()}! The fridge is updated.";
+        fridge = await Recipes.GetFridgeAsync();
+        check = RecipeMath.Check(recipe, people, fridge);
+    }
+
+    // Unknown amounts show the recipe's own wording under the name instead ("3 slices old ginger").
+    private static string AmountText(LineCheck line) =>
+        line.Ingredient is { } ingredient && line.Needed is { } needed ? UnitService.Format(needed, ingredient) : "";
+}
