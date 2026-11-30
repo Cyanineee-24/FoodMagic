@@ -50,7 +50,7 @@ insert into new_prices values
   (array['soy sauce','toyo'], 'Soy sauce', 21.25, 350, 1, '350 ml bottle', 'DTI_SRP', date '2026-05-11'),
   (array['pork belly','liempo','pork liempo','pork belly (liempo)'], 'Pork belly (liempo)', 368.86, 1000, null, '1 kg', 'DA_MARKET', date '2026-11-22'),
   (array['pork kasim','kasim','pork shoulder','pork ham','pork ham (kasim)','pork','pork (kasim)','pork pigue','pigue','pork shoulder (kasim)'], 'Pork ham (kasim)', 310.38, 1000, null, '1 kg', 'DA_MARKET', date '2026-11-22'),
-  (array['chicken','whole chicken','chicken whole','dressed chicken','chicken (whole)'], 'Whole chicken', 199.92, 1000, null, '1 kg', 'DA_MARKET', date '2026-11-22'),
+  (array['chicken','whole chicken','chicken whole','dressed chicken','chicken (whole)','chicken, cut up'], 'Whole chicken', 199.92, 1000, null, '1 kg', 'DA_MARKET', date '2026-11-22'),
   (array['rice','regular rice','regular milled rice'], 'Rice, local regular milled', 46.29, 1000, null, '1 kg', 'DA_MARKET', date '2026-11-05'),
   (array['well-milled rice','well milled rice'], 'Rice, local well milled', 50.79, 1000, null, '1 kg', 'DA_MARKET', date '2026-11-05'),
   (array['premium rice'], 'Rice, local premium', 54.86, 1000, null, '1 kg', 'DA_MARKET', date '2026-11-05'),
