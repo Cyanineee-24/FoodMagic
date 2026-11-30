@@ -149,6 +149,36 @@ public sealed class GroceryService(
             t.CheckedInBy is { } k ? names.GetValueOrDefault(k) : null)).ToList();
     }
 
+    // ---- Cart check-in -----------------------------------------------------------------------------
+
+    /// <summary>"Done shopping": moves an active ticket into the cart. Returns its status afterwards.</summary>
+    public async Task<string> StartCheckInAsync(Guid ticketId)
+    {
+        var client = await currentUser.GetClientAsync();
+        var response = await client.Rpc("start_check_in", new Dictionary<string, object?> { ["p_ticket_id"] = ticketId });
+        return (response.Content ?? "").Trim().Trim('"');
+    }
+
+    /// <summary>
+    /// Records bought / not bought items, adds bought amounts to the fridge, and archives the ticket when every
+    /// item is handled, all in one database transaction. Returns "in_cart" or "archived".
+    /// </summary>
+    public async Task<string> CheckInAsync(Guid ticketId, IEnumerable<(long ItemId, string Status, decimal? Amount)> items)
+    {
+        var client = await currentUser.GetClientAsync();
+        var response = await client.Rpc("check_in_items", new Dictionary<string, object?>
+        {
+            ["p_ticket_id"] = ticketId,
+            ["p_items"] = items.Select(i => new Dictionary<string, object?>
+            {
+                ["item_id"] = i.ItemId,
+                ["status"] = i.Status,
+                ["quantity_bought"] = i.Amount,
+            }).ToList(),
+        });
+        return (response.Content ?? "").Trim().Trim('"');
+    }
+
     public async Task<TicketSummary?> GetTicketAsync(Guid id) =>
         (await GetTicketsAsync()).FirstOrDefault(t => t.Ticket.Id == id);
 

@@ -1,28 +1,232 @@
 @page "/"
 @inject HouseholdService Households
+@inject FridgeService Fridge
+@inject RecipeService Recipes
+@inject GroceryService Grocery
+@inject ILogger<Home> Logger
 
 <PageTitle>Dashboard · Food Magic</PageTitle>
 
-@* Placeholder until Phase 6 builds the real Dashboard (mockups/Dashboard.dc.html). *@
 <div class="stack">
-    <div>
-        <div class="kicker">@me?.Household?.Name</div>
-        <h1 class="page-title">Magandang araw, @me?.FirstName</h1>
+    <div class="head">
+        <div>
+            <div class="kicker">@me?.Household?.Name</div>
+            <h1 class="page-title">@DashboardText.Greeting(DateTimeOffset.UtcNow, me?.FirstName ?? "")</h1>
+        </div>
+        @if (cart is not null)
+        {
+            var pending = CartMath.CartItems(cart.Items).Count(i => i.Status == "pending");
+            <a class="cart-banner" href="@($"fridge/cart/{cart.Ticket.Id}")">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 7H6.2" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
+                <span><b>@pending @(pending == 1 ? "item" : "items") in your cart.</b> Check off what you bought</span>
+            </a>
+        }
     </div>
-    <div class="card">
-        <p class="secondary" style="margin: 0">
-            Your account and household are set up. The fridge comes next.
-            Meanwhile, <a href="household">invite your family</a> with your household's code.
-        </p>
+
+    @if (Cooked is { Length: > 0 })
+    {
+        <ErrorBanner Kind="ok">Enjoy your @Cooked.ToLowerInvariant()! The fridge is updated.</ErrorBanner>
+    }
+
+    <div class="actions">
+        <a class="act act-fridge" href="fridge">
+            <img src="images/icon-fridge.png" alt="" width="64" height="64" />
+            <span class="act-text">
+                <h2 class="act-title">Update fridge</h2>
+                <span class="secondary">@(fridgeLine ?? "Keep track of what's at home.")</span>
+            </span>
+            <span class="go">Open fridge <Arrow /></span>
+        </a>
+        <a class="act act-grocery" href="grocery">
+            <img src="images/icon-grocery.png" alt="" width="64" height="64" />
+            <span class="act-text">
+                <h2 class="act-title">Grocery</h2>
+                <span class="secondary">Set a budget and get a list of only what's missing.</span>
+            </span>
+            <span class="go">Plan groceries <Arrow /></span>
+        </a>
+        <a class="act act-cook" href="cook">
+            <img src="images/icon-cook.png" alt="" width="64" height="64" />
+            <span class="act-text">
+                <h2 class="act-title">Cook</h2>
+                <span class="secondary">See what you can make right now with what you have.</span>
+            </span>
+            <span class="go">Find recipes <Arrow /></span>
+        </a>
+    </div>
+
+    <div class="lower">
+        <section class="tonight" aria-labelledby="tonight-title">
+            <div class="sec-head">
+                <h2 id="tonight-title" class="h-card">You can cook these tonight</h2>
+                <a href="cook?meal=dinner" class="link-strong">See all</a>
+            </div>
+            @if (loadingRecipes)
+            {
+                <div class="grid">
+                    @for (var i = 0; i < 3; i++)
+                    {
+                        <div class="card"><LoadingSkeleton Lines="1" Blocks="1" BlockHeight="100" Label="Loading recipes" /></div>
+                    }
+                </div>
+            }
+            else if (recipeError is not null)
+            {
+                <div class="card stack-12"><ErrorBanner Title="Couldn't load recipes." Message="@recipeError" OnRetry="LoadRecipesAsync" /></div>
+            }
+            else if (tonight.Count == 0)
+            {
+                <EmptyState Image="images/icon-cook.png" Title="Nothing you can make right now"
+                            Text="No dinner recipe uses only what's in your fridge. Plan a grocery run, or see what's close.">
+                    <a class="btn" href="grocery">Plan groceries</a>
+                    <a class="btn2" href="cook?meal=dinner">See close matches</a>
+                </EmptyState>
+            }
+            else
+            {
+                <div class="grid">
+                    @foreach (var c in tonight)
+                    {
+                        var r = c.Recipe;
+                        <a class="rc" href="@($"cook/recipe/{r.Key}?people={People}&meal=dinner")">
+                            <div class="ph" style="@(r.PhotoUrl is { } url ? $"background-image: url('{url}'); background-size: cover; background-position: center;" : $"background: {RecipeLook.ColourFor(r.Name)};")"></div>
+                            <div class="rc-body">
+                                <h3 class="rc-title">@r.Name</h3>
+                                @if (!string.IsNullOrEmpty(r.Tagline))
+                                {
+                                    <span class="rc-tag">@r.Tagline</span>
+                                }
+                                <span class="rc-facts">@DashboardText.RecipeFacts(r)</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+        </section>
+
+        <aside class="ticket-side" aria-labelledby="ticket-title">
+            <div class="sec-head">
+                <h2 id="ticket-title" class="h-card">Active ticket</h2>
+                <a href="grocery/tickets" class="link-strong">All tickets</a>
+            </div>
+            @if (loadingTickets)
+            {
+                <div class="card"><LoadingSkeleton Lines="2" Blocks="0" Label="Loading tickets" /></div>
+            }
+            else if (ticketError is not null)
+            {
+                <div class="card stack-12"><ErrorBanner Message="@ticketError" OnRetry="LoadTicketsAsync" /></div>
+            }
+            else if (active is null)
+            {
+                <div class="card stack-12">
+                    <p class="secondary" style="margin: 0">No grocery list on the go.</p>
+                    <a class="btn btn2-sm" href="grocery">Start a grocery list</a>
+                </div>
+            }
+            else
+            {
+                var t = active.Ticket;
+                <div class="card ticket">
+                    <div class="ticket-head">
+                        <a href="@($"grocery/tickets/{t.Id}")" class="ticket-name">@t.Name</a>
+                        @if (t.Status == "in_cart")
+                        {
+                            <span class="st cart">In cart</span>
+                        }
+                        else
+                        {
+                            <span class="st shopping">Shopping</span>
+                        }
+                    </div>
+                    <div class="muted small">@active.Dishes.Count @(active.Dishes.Count == 1 ? "dish" : "dishes") · @active.Included.Count() items · @Money.Peso(active.Planned) of @Money.Peso(t.Budget)</div>
+                    <div class="bar-track" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@GroceryMath.BarPercent(t.Budget, active.Planned)">
+                        <div class="bar-fill" style="width: @(GroceryMath.BarPercent(t.Budget, active.Planned))%"></div>
+                    </div>
+                    <a class="btn ticket-btn" href="@($"fridge/cart/{t.Id}")">@(t.Status == "in_cart" ? "Continue check-in" : "Done shopping")</a>
+                </div>
+            }
+        </aside>
     </div>
 </div>
 
 @code {
+    private const int People = 4;
+
+    [SupplyParameterFromQuery(Name = "cooked")] private string? Cooked { get; set; }
+
     private Me? me;
+    private string? fridgeLine;
+    private List<RecipeCheck> tonight = [];
+    private TicketSummary? active;
+    private TicketSummary? cart;
+    private bool loadingRecipes = true;
+    private bool loadingTickets = true;
+    private string? recipeError;
+    private string? ticketError;
 
     protected override async Task OnInitializedAsync()
     {
-        // The layout already loaded this, so it comes from the cache.
-        me = await Households.GetMeAsync();
+        try
+        {
+            me = await Households.GetMeAsync();
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+
+        await Task.WhenAll(LoadTicketsAsync(), LoadRecipesAsync());
+    }
+
+    private async Task LoadRecipesAsync()
+    {
+        loadingRecipes = true;
+        recipeError = null;
+        try
+        {
+            var rows = await Fridge.GetItemsAsync();
+            fridgeLine = DashboardText.FridgeLine(rows, DateTimeOffset.UtcNow);
+
+            var dislikes = await Households.GetDislikesAsync();
+            var results = await Recipes.SearchAsync(new CookQuery("dinner", People, dislikes.Select(d => d.Id).ToHashSet()), includeSpoonacular: false);
+            tonight = results.CookNow.Take(3).ToList();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Dashboard recipes failed");
+            recipeError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loadingRecipes = false;
+        }
+    }
+
+    private async Task LoadTicketsAsync()
+    {
+        loadingTickets = true;
+        ticketError = null;
+        try
+        {
+            var tickets = await Grocery.GetTicketsAsync();
+            cart = tickets.Where(t => t.Ticket.Status == "in_cart").MaxBy(t => t.Ticket.CreatedAt);
+            active = cart ?? tickets.Where(t => t.Ticket.Status == "active").MaxBy(t => t.Ticket.CreatedAt);
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Dashboard tickets failed");
+            ticketError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loadingTickets = false;
+        }
     }
 }

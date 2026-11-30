@@ -1,0 +1,217 @@
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.cart-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    min-height: 48px;
+    border-radius: 14px;
+    background: var(--clay-soft);
+    color: var(--clay-text);
+    text-decoration: none;
+}
+
+.cart-banner:hover {
+    color: var(--clay-text);
+    background: #F3D9C4;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.act {
+    flex: 1 1 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+    border-radius: 20px;
+    text-decoration: none;
+    color: var(--text);
+    border: 1px solid;
+    min-height: 200px;
+}
+
+.act:hover {
+    color: var(--text);
+    box-shadow: 0 6px 18px rgba(43, 29, 20, 0.08);
+}
+
+.act img {
+    display: block;
+    flex: none;
+}
+
+.act-fridge {
+    background: var(--green-soft);
+    border-color: var(--green-line);
+}
+
+.act-grocery {
+    background: var(--clay-soft);
+    border-color: var(--clay-line);
+}
+
+.act-cook {
+    background: var(--turmeric-soft);
+    border-color: #E2CC9F;
+}
+
+.act-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.act-title {
+    font-size: 24px;
+}
+
+.go {
+    margin-top: auto;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lower {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.tonight {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.sec-head a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.rc {
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--text);
+    overflow: hidden;
+}
+
+.rc:hover {
+    color: var(--text);
+    border-color: var(--green-line);
+}
+
+.ph {
+    height: 150px;
+}
+
+.rc-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.rc-title {
+    font-size: 18px;
+}
+
+.rc-tag {
+    font-size: 14px;
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+.rc-facts {
+    font-size: 13px;
+    color: var(--text-2);
+    margin-top: 6px;
+}
+
+.ticket-side {
+    flex: 1 1 300px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ticket {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+}
+
+.ticket-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.ticket-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.ticket-name:hover {
+    text-decoration: underline;
+}
+
+.small {
+    font-size: 14px;
+}
+
+.bar-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border-row);
+}
+
+.bar-fill {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--green);
+}
+
+.ticket-btn {
+    height: 44px;
+    font-size: 15px;
+}

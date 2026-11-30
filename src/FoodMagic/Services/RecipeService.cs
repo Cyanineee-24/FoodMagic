@@ -63,7 +63,8 @@ public sealed class RecipeService(
 
     // ---- Cook page --------------------------------------------------------------------------------
 
-    public async Task<CookResults> SearchAsync(CookQuery query, CancellationToken ct = default)
+    /// <param name="includeSpoonacular">False for the Dashboard, so opening it doesn't spend the daily Spoonacular allowance.</param>
+    public async Task<CookResults> SearchAsync(CookQuery query, CancellationToken ct = default, bool includeSpoonacular = true)
     {
         var client = await currentUser.GetClientAsync();
         var ingredients = await catalog.GetAllAsync(client);
@@ -75,7 +76,10 @@ public sealed class RecipeService(
         // Spoonacular: ask for recipes that use what's in the fridge, leaving out disliked ingredients.
         var fromSpoonacular = new List<RecipeDetail>();
         string? notice = null;
-        if (spoonacular.IsConfigured)
+        if (!includeSpoonacular)
+        {
+        }
+        else if (spoonacular.IsConfigured)
         {
             try
             {

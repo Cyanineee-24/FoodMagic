@@ -6,6 +6,23 @@
     gap: 16px;
 }
 
+.cart-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    min-height: 48px;
+    border-radius: 14px;
+    background: var(--clay-soft);
+    color: var(--clay-text);
+    text-decoration: none;
+}
+
+.cart-banner:hover {
+    color: var(--clay-text);
+    background: #F3D9C4;
+}
+
 .title-row {
     display: flex;
     gap: 16px;

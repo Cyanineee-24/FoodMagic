@@ -1,6 +1,7 @@
 @page "/fridge"
 @inject FridgeService Fridge
 @inject HouseholdService Households
+@inject GroceryService Grocery
 @inject ILogger<FridgePage> Logger
 
 <PageTitle>Fridge · Food Magic</PageTitle>
@@ -18,6 +19,14 @@
                 }
             </div>
         </div>
+        @if (cart is not null)
+        {
+            var pending = CartMath.CartItems(cart.Items).Count(i => i.Status == "pending");
+            <a class="cart-banner" href="@($"fridge/cart/{cart.Ticket.Id}")">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 7H6.2" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
+                <span><b>Cart from @cart.Ticket.Name:</b> @pending @(pending == 1 ? "item" : "items") to check in</span>
+            </a>
+        }
     </div>
 
     <div class="cols">
@@ -221,6 +230,7 @@
     private string? addError;
 
     private FridgeRow? editing;
+    private TicketSummary? cart;
 
     private IReadOnlyList<FridgeRow> visible => FridgeView.Filter(rows, category, search);
 
@@ -232,6 +242,14 @@
     {
         me = await Households.GetMeAsync();
         await LoadAsync();
+        try
+        {
+            cart = (await Grocery.GetTicketsAsync()).Where(t => t.Ticket.Status == "in_cart").MaxBy(t => t.Ticket.CreatedAt);
+        }
+        catch (Exception e) when (e is not SessionExpiredException)
+        {
+            Logger.LogWarning(e, "Could not check for a cart");   // the banner is optional; the fridge still works
+        }
     }
 
     private async Task LoadAsync()

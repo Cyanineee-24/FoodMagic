@@ -1,0 +1,298 @@
+@page "/fridge/cart/{Id:guid}"
+@inject GroceryService Grocery
+@inject ILogger<CartPage> Logger
+
+<PageTitle>Cart check-in · Food Magic</PageTitle>
+
+<div class="stack-24">
+    <nav aria-label="Breadcrumb" class="crumbs"><a href="fridge">Fridge</a> / Cart check-in</nav>
+
+    @if (loading)
+    {
+        <LoadingSkeleton Lines="4" Blocks="2" BlockHeight="120" Label="Loading your cart" />
+    }
+    else if (loadError is not null)
+    {
+        <div class="card stack-12">
+            <h1 class="h-card">Couldn't open the cart</h1>
+            <ErrorBanner Message="@loadError" OnRetry="LoadAsync" />
+        </div>
+    }
+    else if (ticket is null)
+    {
+        <EmptyState Image="images/icon-grocery.png" Title="Ticket not found" Text="It may have been removed, or the link is wrong.">
+            <a class="btn" href="grocery/tickets">Go to grocery tickets</a>
+        </EmptyState>
+    }
+    else if (ticket.IsArchived)
+    {
+        <div>
+            <h1 class="page-title">Cart check-in</h1>
+            <p class="muted" style="margin: 4px 0 0">From the ticket <b class="ink">@ticket.Ticket.Name</b>.</p>
+        </div>
+        @if (finishedHere)
+        {
+            <ErrorBanner Kind="ok"><b>All checked in.</b> Bought items were added to your fridge and the ticket was archived.</ErrorBanner>
+        }
+        else
+        {
+            <ErrorBanner Kind="info">This ticket is already checked in and archived.</ErrorBanner>
+        }
+        <div class="actions">
+            <a class="btn" href="fridge">Open fridge</a>
+            <a class="btn2" href="@($"grocery/tickets/{ticket.Ticket.Id}")">See what was bought</a>
+        </div>
+    }
+    else
+    {
+        var items = CartMath.CartItems(ticket.Items);
+        var (done, total) = CartMath.Progress(items, choices);
+        <div>
+            <h1 class="page-title">Cart check-in</h1>
+            <p class="muted" style="margin: 4px 0 0">
+                From the ticket <b class="ink">@ticket.Ticket.Name</b>, made by @(ticket.MadeBy ?? "someone") on @PhTime.ShortDate(ticket.Ticket.CreatedAt, DateTimeOffset.UtcNow).
+                Enter how much you actually bought.
+            </p>
+        </div>
+
+        @if (status is not null)
+        {
+            <ErrorBanner Kind="ok" Message="@status" />
+        }
+
+        <div class="cols">
+            <section class="table-card cart" aria-label="Items">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Item</th><th scope="col">Needed</th><th scope="col">Bought</th><th scope="col">Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in items)
+                        {
+                            var ingredient = ingredients.GetValueOrDefault(item.IngredientId);
+                            var name = ingredient?.Name ?? "Ingredient";
+                            var unit = ingredient?.BaseUnit ?? "";
+                            var choice = Choice(item);
+                            var pending = item.Status == "pending";
+                            var error = errors.GetValueOrDefault(item.Id);
+                            <tr class="@(pending ? null : "done")">
+                                <td>
+                                    <b>@name</b>
+                                    @if (pending && choice.Status == "bought" && ingredient is not null
+                                        && CartMath.Difference(item.QuantityNeeded, UnitService.ParseAmount(choice.AmountText), ingredient) is { } diff)
+                                    {
+                                        <span class="note">@diff</span>
+                                    }
+                                    @if (error is not null)
+                                    {
+                                        <span class="field-error" id="@($"err-{item.Id}")">@error</span>
+                                    }
+                                </td>
+                                <td class="amt-cell">@(ingredient is null ? UnitService.Number(item.QuantityNeeded) : UnitService.Format(item.QuantityNeeded, ingredient))</td>
+                                <td>
+                                    @if (pending)
+                                    {
+                                        <label class="amount">
+                                            <span class="sr-only">@name bought, in @UnitService.UnitWord(unit)</span>
+                                            <input class="amt" type="text" inputmode="decimal" autocomplete="off" value="@choice.AmountText"
+                                                   @oninput="e => OnAmount(item, e.Value?.ToString())" disabled="@(choice.Status == "not_bought")"
+                                                   aria-invalid="@(error is null ? null : "true")" aria-describedby="@(error is null ? null : $"err-{item.Id}")" />
+                                            <span aria-hidden="true">@unit</span>
+                                            @if (ingredient is not null && CartMath.FriendlyHint(choice.AmountText, ingredient) is { } friendly)
+                                            {
+                                                <span class="same">= @friendly</span>
+                                            }
+                                        </label>
+                                    }
+                                    else if (item.Status == "bought" && item.QuantityBought is { } b)
+                                    {
+                                        @(ingredient is null ? UnitService.Number(b) : UnitService.Format(b, ingredient))
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (pending)
+                                    {
+                                        <div class="seg" role="group" aria-label="@($"Did you buy {name.ToLowerInvariant()}?")">
+                                            <button class="sb @(choice.Status == "bought" ? "yes" : null)" type="button" aria-pressed="@(choice.Status == "bought" ? "true" : "false")"
+                                                    @onclick="() => Toggle(item, Bought)">Bought</button>
+                                            <button class="sb @(choice.Status == "not_bought" ? "no" : null)" type="button" aria-pressed="@(choice.Status == "not_bought" ? "true" : "false")"
+                                                    @onclick="() => Toggle(item, NotBought)">Not bought</button>
+                                        </div>
+                                    }
+                                    else if (item.Status == "bought")
+                                    {
+                                        <span class="st yes">Added to fridge</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="st no">Not bought</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <aside class="card side" aria-labelledby="progress-title">
+                <h2 id="progress-title" class="h-sm">@done of @total checked</h2>
+                <div class="bar-track" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="@total" aria-valuenow="@done">
+                    <div class="bar-fill" style="width: @(total == 0 ? 0 : done * 100 / total)%"></div>
+                </div>
+                <ul class="rules">
+                    <li>Bought amounts are added to the fridge.</li>
+                    <li>Items marked "not bought" stay on the ticket for next time.</li>
+                    <li>When every item is handled, the ticket moves to the archive.</li>
+                </ul>
+                @if (pageError is not null)
+                {
+                    <ErrorBanner Kind="@(pageError.StartsWith("Check the") ? "warn" : "error")" Message="@pageError" />
+                }
+                <button type="button" class="btn btn-block" @onclick="SaveAsync" disabled="@(saving || !choices.Values.Any(c => c.Status is not null))">
+                    @(saving ? "Adding…" : "Add bought items to fridge")
+                </button>
+                <button type="button" class="link-button" @onclick="MarkAllBought" disabled="@saving">Mark everything bought as planned</button>
+            </aside>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private TicketSummary? ticket;
+    private IReadOnlyDictionary<long, Ingredient> ingredients = new Dictionary<long, Ingredient>();
+    private readonly Dictionary<long, CartChoice> choices = [];
+    private Dictionary<long, string> errors = [];
+    private bool loading = true;
+    private string? loadError;
+    private bool saving;
+    private string? pageError;
+    private string? status;
+    private bool finishedHere;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = ticket is null;
+        loadError = null;
+        try
+        {
+            ingredients = await Grocery.GetIngredientsAsync();
+            ticket = await Grocery.GetTicketAsync(Id);
+
+            // Coming here from "Done shopping" moves the ticket into the cart.
+            if (ticket is { Ticket.Status: "active" })
+            {
+                await Grocery.StartCheckInAsync(Id);
+                ticket = await Grocery.GetTicketAsync(Id);
+            }
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load cart {Id}", Id);
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private CartChoice Choice(GroceryTicketItem item)
+    {
+        if (!choices.TryGetValue(item.Id, out var c))
+        {
+            // Pre-fill the amount with what was planned; most people bought exactly that.
+            c = new CartChoice { AmountText = UnitService.Number(item.QuantityNeeded) };
+            choices[item.Id] = c;
+        }
+        return c;
+    }
+
+    private void OnAmount(GroceryTicketItem item, string? text)
+    {
+        var c = Choice(item);
+        c.AmountText = text ?? "";
+        // Typing an amount means it was bought.
+        if (c.Status is null && UnitService.ParseAmount(c.AmountText) is > 0) c.Status = "bought";
+        errors.Remove(item.Id);
+    }
+
+    private const string Bought = "bought";
+    private const string NotBought = "not_bought";
+
+    // Pressing the selected button again clears it (undecided).
+    private void Toggle(GroceryTicketItem item, string value)
+    {
+        var c = Choice(item);
+        c.Status = c.Status == value ? null : value;
+        errors.Remove(item.Id);
+        pageError = null;
+    }
+
+    private void MarkAllBought()
+    {
+        foreach (var item in CartMath.CartItems(ticket!.Items).Where(i => i.Status == "pending"))
+        {
+            var c = Choice(item);
+            if (c.Status is null) c.Status = "bought";
+        }
+        errors.Clear();
+        pageError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        var items = CartMath.CartItems(ticket!.Items);
+        var (toSend, found) = CartMath.Validate(items, choices);
+        errors = found;
+        pageError = null;
+        status = null;
+        if (errors.Count > 0)
+        {
+            pageError = "Check the highlighted items.";
+            return;
+        }
+        if (toSend.Count == 0) return;
+
+        saving = true;
+        try
+        {
+            var result = await Grocery.CheckInAsync(Id, toSend);
+            var bought = toSend.Count(x => x.Status == "bought");
+            ticket = await Grocery.GetTicketAsync(Id);
+            foreach (var id in toSend.Select(x => x.ItemId)) choices.Remove(id);
+
+            if (result == "archived")
+            {
+                finishedHere = true;
+            }
+            else
+            {
+                var left = CartMath.CartItems(ticket!.Items).Count(i => i.Status == "pending");
+                status = $"Added {bought} {(bought == 1 ? "item" : "items")} to the fridge. {left} still to check.";
+            }
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Cart check-in failed");
+            pageError = "Couldn't save. Check your connection. Nothing was added twice, so you can try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}
