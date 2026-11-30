@@ -41,6 +41,20 @@
     border-bottom: 2px solid transparent;
 }
 
+/* Desktop: put the nav text on the same baseline as the "food magic" wordmark. The wordmark sits
+   low in the logo image (under the sparkle), so centred nav text would float above it. */
+@media (min-width: 641px) {
+    .nav a {
+        align-items: flex-end;
+        padding-bottom: 1px;
+    }
+
+    .nav {
+        position: relative;
+        top: 5px;
+    }
+}
+
 .nav a:hover {
     color: var(--text);
 }
