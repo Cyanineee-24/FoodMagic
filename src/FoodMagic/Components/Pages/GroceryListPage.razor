@@ -1,0 +1,231 @@
+@page "/grocery/list"
+@inject GroceryService Grocery
+@inject NavigationManager Nav
+@inject ILogger<GroceryListPage> Logger
+
+<PageTitle>Shopping list · Food Magic</PageTitle>
+
+<div class="stack-24">
+    <nav aria-label="Breadcrumb" class="crumbs"><a href="@($"grocery?{PlanQuery}")">Plan groceries</a> / Shopping list</nav>
+
+    @if (loading)
+    {
+        <LoadingSkeleton Lines="4" Blocks="2" BlockHeight="160" Label="Making your shopping list" />
+    }
+    else if (loadError is not null)
+    {
+        <div class="card stack-12">
+            <h1 class="h-card">Couldn't make the list</h1>
+            <ErrorBanner Message="@loadError" OnRetry="LoadAsync" />
+        </div>
+    }
+    else if (list is not null)
+    {
+        <div>
+            <h1 class="page-title">Shopping list</h1>
+            <p class="muted" style="margin: 4px 0 0">@IntroText</p>
+        </div>
+
+        @if (!list.Lines.Any())
+        {
+            <EmptyState Image="images/icon-cook.png" Title="Nothing to buy"
+                        Text="Your fridge already has everything for these dishes (staples are assumed at home).">
+                <a class="btn" href="cook">Cook now</a>
+                <a class="btn2" href="@($"grocery?{PlanQuery}")">Change dishes</a>
+            </EmptyState>
+        }
+        else
+        {
+            <div class="cols">
+                <section class="table-card list" aria-label="Items to buy">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="sr-only">Include</span></th>
+                                <th scope="col">Item</th>
+                                <th scope="col">Amount</th>
+                                <th scope="col" class="col-source">Price source</th>
+                                <th scope="col" class="num">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var group in list.Groups)
+                            {
+                                <tr class="grp"><td colspan="5">@group.Dish · @Money.Peso(group.Lines.Where(Included).Sum(l => l.Price))</td></tr>
+                                @foreach (var line in group.Lines)
+                                {
+                                    var on = Included(line);
+                                    <tr class="@(on ? null : "off")">
+                                        <td><input class="ck" type="checkbox" checked="@on" aria-label="Include @line.Ingredient.Name.ToLowerInvariant()" @onchange="() => Toggle(line)" /></td>
+                                        <td>
+                                            @line.Ingredient.Name
+                                            @if (line.AlsoFor.Count > 0)
+                                            {
+                                                <span class="sub">also for @string.Join(", ", line.AlsoFor)</span>
+                                            }
+                                            @if (line.AmountEstimated)
+                                            {
+                                                <span class="sub">amount not given in the recipe</span>
+                                            }
+                                        </td>
+                                        <td class="amt">@UnitService.Format(line.Quantity, line.Ingredient)</td>
+                                        <td class="col-source"><PriceTag Source="line.Source" Long="true" /></td>
+                                        <td class="num">@(line.Source == PriceSource.None ? "—" : Money.Peso(line.Price))</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                    @if (list.Unpriced.Count > 0)
+                    {
+                        <p class="unpriced">Also needed, not on our ingredient list so not priced: @string.Join(", ", list.Unpriced.Select(u => u.ToLowerInvariant())).</p>
+                    }
+                </section>
+
+                <aside class="card totals" aria-label="Total and save">
+                    <div class="total-row"><span class="muted">Total</span><span class="total">@Money.Peso(Total)</span></div>
+                    <div class="bar-track" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@GroceryMath.BarPercent(Budget, Total)">
+                        <div class="bar-fill @(Over ? "over" : null)" style="width: @(GroceryMath.BarPercent(Budget, Total))%"></div>
+                    </div>
+                    <div class="budget-row"><span>Budget @Money.Peso(Budget)</span><b>@(Over ? $"{Money.Peso(Total - Budget)} over" : $"{Money.Peso(Budget - Total)} left")</b></div>
+
+                    @if (Over)
+                    {
+                        <ErrorBanner Kind="warn"><b>@Money.Peso(Total) is @Money.Peso(Total - Budget) over your @Money.Peso(Budget) budget.</b> Untick items you can skip, remove a dish, or raise the budget.</ErrorBanner>
+                    }
+
+                    <div>
+                        <label class="label" for="tn">Ticket name</label>
+                        <input class="input" id="tn" type="text" maxlength="80" @bind="ticketName" aria-describedby="tn-error" aria-invalid="@(nameError is null ? null : "true")" />
+                        <FieldMessage Id="tn-error" Text="@nameError" />
+                    </div>
+
+                    @if (saveError is not null)
+                    {
+                        <ErrorBanner Title="Couldn't save the ticket." Message="@saveError" />
+                    }
+                    <button type="button" class="btn btn-block" @onclick="SaveAsync" disabled="@saving">@(saving ? "Saving…" : "Save grocery ticket")</button>
+                    <p class="note">Prices are estimates from the DTI SRP list, DA market prices, or prices your household set. <a href="grocery/prices" class="link-strong" style="text-decoration: underline">Edit prices</a></p>
+                </aside>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "budget")] private decimal? BudgetParam { get; set; }
+    [SupplyParameterFromQuery(Name = "people")] private int? PeopleParam { get; set; }
+    [SupplyParameterFromQuery(Name = "meals")] private string? MealsParam { get; set; }
+    [SupplyParameterFromQuery(Name = "dishes")] private string? DishesParam { get; set; }
+    [SupplyParameterFromQuery(Name = "out")] private string? OutParam { get; set; }
+
+    private GroceryList? list;
+    private IReadOnlyList<PlannedDish> dishes = [];
+    private readonly HashSet<long> excluded = [];
+    private string ticketName = $"Groceries for {PhTime.ShortDate(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)}";
+    private bool loading = true;
+    private string? loadError;
+    private bool saving;
+    private string? saveError;
+    private string? nameError;
+
+    private decimal Budget => BudgetParam is > 0 ? BudgetParam.Value : 0;
+    private int People => Math.Clamp(PeopleParam ?? 4, 1, 30);
+    private IReadOnlyList<string> Meals => GroceryQuery.ParseMeals(MealsParam);
+    private string PlanQuery => GroceryQuery.Build(Budget, People, Meals, GroceryQuery.ParseKeys(DishesParam), GroceryQuery.ParseIds(OutParam));
+
+    private bool Included(GroceryLine line) => !excluded.Contains(line.Ingredient.Id);
+    private decimal Total => list?.Lines.Where(Included).Sum(l => l.Price) ?? 0;
+    private bool Over => Budget > 0 && Total > Budget;
+
+    private string IntroText
+    {
+        get
+        {
+            var skipped = list!.SkippedInFridge switch
+            {
+                0 => "",
+                1 => " We skipped 1 thing already in your fridge,",
+                var n => $" We skipped {n} things already in your fridge,",
+            };
+            var staples = skipped.Length > 0 ? " plus staples like salt, oil and soy sauce." : " We skipped staples like salt, oil and soy sauce.";
+            return $"Only what's missing.{skipped}{staples} Untick anything you don't want.";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (GroceryQuery.ParseKeys(DishesParam).Count == 0)
+        {
+            Nav.NavigateTo("grocery", replace: true);
+            return;
+        }
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        loadError = null;
+        try
+        {
+            (list, dishes) = await Grocery.BuildListAsync(GroceryQuery.ParseKeys(DishesParam), People, Meals);
+            if (dishes.Count > 0 && dishes.Count <= 3) ticketName = string.Join(", ", dishes.Select(d => d.Recipe.Name));
+            if (ticketName.Length > 80) ticketName = ticketName[..80];
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (SpoonacularUnavailableException e)
+        {
+            Logger.LogWarning(e, "A Spoonacular dish couldn't be loaded for the list");
+            loadError = "One of the online-library dishes couldn't be loaded. Go back and pick our recipes, or try again later.";
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not build the shopping list");
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void Toggle(GroceryLine line)
+    {
+        if (!excluded.Remove(line.Ingredient.Id)) excluded.Add(line.Ingredient.Id);
+    }
+
+    private async Task SaveAsync()
+    {
+        nameError = string.IsNullOrWhiteSpace(ticketName) ? "Name the ticket, e.g. Weekend meals." : null;
+        saveError = null;
+        if (nameError is not null) return;
+        if (!list!.Lines.Any(Included))
+        {
+            saveError = "Tick at least one item to save a ticket.";
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            await Grocery.SaveTicketAsync(ticketName, Budget, People, dishes, list.Lines.Select(l => (l, Included(l))));
+            Nav.NavigateTo($"grocery/tickets?saved={Uri.EscapeDataString(ticketName.Trim())}");
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Saving the grocery ticket failed");
+            saveError = "Check your connection. Nothing was lost, so you can try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

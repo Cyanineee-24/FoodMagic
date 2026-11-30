@@ -1,0 +1,350 @@
+@page "/grocery/prices"
+@inject PriceService Prices
+@inject FridgeService Fridge
+@inject HouseholdService Households
+@inject ILogger<PricesPage> Logger
+
+<PageTitle>Ingredient prices · Food Magic</PageTitle>
+
+<div class="stack-20">
+    <nav aria-label="Breadcrumb" class="crumbs"><a href="grocery">Grocery</a> / Prices</nav>
+    <div>
+        <h1 class="page-title">Ingredient prices</h1>
+        <p class="muted intro">
+            Default prices come from the DTI SRP list (packaged goods) and DA market prices (fresh food). If your market charges something else,
+            set your own. It only applies to @(me?.Household?.Name ?? "your household").
+        </p>
+    </div>
+
+    @if (loading)
+    {
+        <LoadingSkeleton Lines="6" Blocks="0" Label="Loading prices" />
+    }
+    else if (loadError is not null)
+    {
+        <div class="card stack-12"><ErrorBanner Title="Couldn't load prices." Message="@loadError" OnRetry="LoadAsync" /></div>
+    }
+    else
+    {
+        <div class="toolbar">
+            <div class="chips" role="group" aria-label="Show">
+                @foreach (var (key, label) in Filters)
+                {
+                    var on = filter == key;
+                    <button class="chip @(on ? "on" : null)" type="button" aria-pressed="@(on ? "true" : "false")" @onclick="() => SetFilter(key)">@label</button>
+                }
+            </div>
+            <div class="find">
+                <label class="label" for="find">Search ingredients</label>
+                <input class="input" id="find" type="search" autocomplete="off" placeholder="e.g. pork" @bind="search" @bind:event="oninput" @bind:after="() => page = 0" />
+            </div>
+        </div>
+        @if (DatesText is { } dates)
+        {
+            <p class="muted small" style="margin: 0">@dates</p>
+        }
+
+        @if (status is not null)
+        {
+            <ErrorBanner Kind="ok" Message="@status" />
+        }
+
+        <section class="table-card" aria-label="Prices">
+            @if (Rows.Count == 0)
+            {
+                <p class="empty-row">No ingredients match@(search.Trim().Length > 0 ? $" “{search.Trim()}”" : "") here.</p>
+            }
+            else
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Ingredient</th>
+                            <th scope="col">Per</th>
+                            <th scope="col" class="num">Default</th>
+                            <th scope="col">Source</th>
+                            <th scope="col" class="num">Your price</th>
+                            <th scope="col"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in PageRows)
+                        {
+                            var price = prices.GetValueOrDefault(row.Id);
+                            var own = price?.Source == PriceSource.Household;
+                            var def = price?.Default;
+                            var isEditing = editing == row.Id;
+                            <tr class="@(isEditing ? "editing" : null)">
+                                <td><b>@row.Name</b></td>
+                                <td>@PerLabel(row, price)</td>
+                                <td class="num @(own && def is not null ? "struck" : null)">@(def is null ? "—" : Money.Peso(def.PricePhp))</td>
+                                <td>
+                                    @if (def is not null)
+                                    {
+                                        <PriceTag Source="EffectivePrice.ParseSource(def.Source)" />
+                                    }
+                                    else
+                                    {
+                                        <PriceTag Source="PriceSource.None" />
+                                    }
+                                </td>
+                                <td class="num">
+                                    @if (isEditing)
+                                    {
+                                        <label class="edit">
+                                            <span aria-hidden="true">₱</span>
+                                            <input @ref="editInput" class="input price-input" type="text" inputmode="decimal" autocomplete="off"
+                                                   aria-label="@($"Your price for {row.Name.ToLowerInvariant()} per {PerLabel(row, price)}")"
+                                                   @bind="editText" @bind:event="oninput" @onkeydown="e => OnEditKeyAsync(e, row)"
+                                                   aria-invalid="@(editError is null ? null : "true")" aria-describedby="edit-error" />
+                                        </label>
+                                        <FieldMessage Id="edit-error" Text="@editError" />
+                                    }
+                                    else if (own)
+                                    {
+                                        <b>@Money.Peso(price!.PricePhp)</b> <PriceTag Source="PriceSource.Household" SetBy="@price.SetBy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">Not set</span>
+                                    }
+                                </td>
+                                <td class="num actions">
+                                    @if (isEditing)
+                                    {
+                                        <button class="btn btn-sm" type="button" @onclick="() => SaveAsync(row)" disabled="@busy">Save</button>
+                                        <button class="lk muted-lk" type="button" @onclick="CancelEdit" disabled="@busy">Cancel</button>
+                                    }
+                                    else if (own)
+                                    {
+                                        <button class="lk" type="button" @onclick="() => StartEdit(row, price)" aria-label="@($"Edit your price for {row.Name.ToLowerInvariant()}")">Edit</button>
+                                        @if (def is not null)
+                                        {
+                                            <button class="lk danger-lk" type="button" @onclick="() => ResetAsync(row)" disabled="@busy" aria-label="@($"Reset {row.Name.ToLowerInvariant()} to the default price")">Reset</button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button class="lk" type="button" @onclick="() => StartEdit(row, price)" aria-label="@($"Set your price for {row.Name.ToLowerInvariant()}")">Set price</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (Rows.Count > 0)
+            {
+                <div class="pager">
+                    <span>Showing @(page * PageSize + 1)–@Math.Min((page + 1) * PageSize, Rows.Count) of @Rows.Count ingredients</span>
+                    <span class="pager-links">
+                        @if (page > 0)
+                        {
+                            <button class="lk" type="button" @onclick="() => page--">← Previous</button>
+                        }
+                        @if ((page + 1) * PageSize < Rows.Count)
+                        {
+                            <button class="lk" type="button" @onclick="() => page++">Next page →</button>
+                        }
+                    </span>
+                </div>
+            }
+        </section>
+        @if (actionError is not null)
+        {
+            <ErrorBanner Title="Couldn't save the price." Message="@actionError" />
+        }
+    }
+</div>
+
+@code {
+    private const int PageSize = 20;
+    private static readonly (string Key, string Label)[] FilterDefs = [("all", "All"), ("own", "Your prices"), ("dti", "DTI SRP"), ("da", "DA market")];
+
+    private Me? me;
+    private IReadOnlyList<Ingredient> ingredients = [];
+    private IReadOnlyDictionary<long, EffectivePrice> prices = new Dictionary<long, EffectivePrice>();
+    private bool loading = true;
+    private string? loadError;
+    private string filter = "all";
+    private string search = "";
+    private int page;
+
+    private long? editing;
+    private string editText = "";
+    private string? editError;
+    private ElementReference editInput;
+    private bool focusEdit;
+    private bool busy;
+    private string? status;
+    private string? actionError;
+
+    private IEnumerable<(string Key, string Label)> Filters => FilterDefs.Select(f =>
+        f.Key == "own" ? (f.Key, $"Your prices ({prices.Values.Count(p => p.Source == PriceSource.Household)})") : f);
+
+    private List<Ingredient> Rows => ingredients
+        .Where(i => filter switch
+        {
+            "own" => prices.GetValueOrDefault(i.Id)?.Source == PriceSource.Household,
+            "dti" => prices.GetValueOrDefault(i.Id)?.Default?.Source == "DTI_SRP",
+            "da" => prices.GetValueOrDefault(i.Id)?.Default?.Source == "DA_MARKET",
+            _ => true,
+        })
+        .Where(i => FridgeView.Filter([new FridgeRow(i, 0, null, default, null)], null, search).Count > 0)
+        .ToList();
+
+    private IEnumerable<Ingredient> PageRows => Rows.Skip(page * PageSize).Take(PageSize);
+
+    private string? DatesText
+    {
+        get
+        {
+            var dates = prices.Values.Select(p => p.Default?.AsOf).OfType<DateTime>().ToList();
+            if (dates.Count == 0) return null;
+            var (min, max) = (dates.Min(), dates.Max());
+            static string F(DateTime d) => d.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture);
+            return min.Date == max.Date ? $"Defaults as of {F(max)}" : $"Defaults dated {F(min)} to {F(max)}";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            me = await Households.GetMeAsync();
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the household for prices");
+        }
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusEdit)
+        {
+            focusEdit = false;
+            await editInput.FocusAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = ingredients.Count == 0;
+        loadError = null;
+        try
+        {
+            var ingredientsTask = Fridge.GetIngredientsAsync();
+            prices = await Prices.GetEffectiveAsync();
+            ingredients = (await ingredientsTask).Where(i => !i.IsStaple || prices.ContainsKey(i.Id)).ToList();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load prices");
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SetFilter(string key)
+    {
+        filter = key;
+        page = 0;
+    }
+
+    /// <summary>The amount a price is for: the default's label, or 1 kg / 1 L / 1 pc when there's no default.</summary>
+    private static string PerLabel(Ingredient i, EffectivePrice? p) =>
+        p?.Default?.PerLabel ?? p?.PerLabel ?? (i.BaseUnit switch { "g" => "1 kg", "ml" => "1 L", _ => "1 pc" });
+
+    private static decimal PerQuantity(Ingredient i, EffectivePrice? p) =>
+        p?.Default?.PerQuantity ?? p?.PerQuantity ?? (i.BaseUnit == "pc" ? 1 : 1000);
+
+    private void StartEdit(Ingredient row, EffectivePrice? price)
+    {
+        editing = row.Id;
+        editText = price?.Source == PriceSource.Household ? UnitService.Number(price.PricePhp) : "";
+        editError = null;
+        actionError = null;
+        focusEdit = true;
+    }
+
+    private void CancelEdit()
+    {
+        editing = null;
+        editError = null;
+    }
+
+    private async Task OnEditKeyAsync(KeyboardEventArgs e, Ingredient row)
+    {
+        if (e.Key == "Enter") await SaveAsync(row);
+        else if (e.Key == "Escape") CancelEdit();
+    }
+
+    private async Task SaveAsync(Ingredient row)
+    {
+        var value = UnitService.ParseAmount(editText.Replace("₱", ""));
+        if (value is null or <= 0 or > 1_000_000)
+        {
+            editError = "Enter a price in pesos, like 45.";
+            return;
+        }
+
+        busy = true;
+        actionError = null;
+        try
+        {
+            var price = prices.GetValueOrDefault(row.Id);
+            await Prices.SetAsync(row.Id, decimal.Round(value.Value, 2), PerQuantity(row, price));
+            status = $"Saved: {row.Name.ToLowerInvariant()} is {Money.Peso(value.Value)} per {PerLabel(row, price)} for your household.";
+            editing = null;
+            prices = await Prices.GetEffectiveAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Saving a household price failed");
+            actionError = "Check your connection. Nothing was lost, so you can try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ResetAsync(Ingredient row)
+    {
+        busy = true;
+        actionError = null;
+        try
+        {
+            await Prices.ResetAsync(row.Id);
+            status = $"{row.Name} is back to the default price.";
+            prices = await Prices.GetEffectiveAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Resetting a household price failed");
+            actionError = "Check your connection. Nothing was lost, so you can try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

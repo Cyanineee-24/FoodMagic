@@ -1,0 +1,159 @@
+.intro {
+    margin: 4px 0 0;
+    max-width: 720px;
+}
+
+.small {
+    font-size: 14px;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    border: 1px solid var(--border-input);
+    background: var(--white);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.chip.on {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--white);
+}
+
+.find {
+    flex: 0 1 240px;
+    min-width: 180px;
+}
+
+.find .input {
+    height: 44px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+}
+
+th {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--cream);
+}
+
+td {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border-row);
+    font-size: 15px;
+    vertical-align: middle;
+    height: 56px;
+}
+
+tr.editing {
+    background: #FFF8F1;
+}
+
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.struck {
+    color: var(--text-muted);
+    text-decoration: line-through;
+}
+
+.edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.price-input {
+    width: 104px;
+    height: 44px;
+    text-align: right;
+    border: 2px solid var(--green);
+    padding: 0 10px;
+}
+
+.actions {
+    white-space: nowrap;
+}
+
+.lk {
+    background: transparent;
+    border: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green);
+    cursor: pointer;
+    min-height: 44px;
+    padding: 0 8px;
+}
+
+.lk:hover {
+    text-decoration: underline;
+}
+
+.muted-lk {
+    color: var(--text-muted);
+}
+
+.danger-lk {
+    color: var(--error);
+}
+
+.btn-sm {
+    height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+}
+
+.pager {
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.empty-row {
+    margin: 0;
+    padding: 20px;
+}
+
+@media (max-width: 640px) {
+    .find {
+        flex-basis: 100%;
+    }
+}

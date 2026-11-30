@@ -18,6 +18,8 @@ builder.Services.AddScoped<FridgeService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IngredientCatalog>(); // shared ingredient list, cached for 10 minutes
 builder.Services.AddScoped<RecipeService>();
+builder.Services.AddScoped<PriceService>();
+builder.Services.AddScoped<GroceryService>();
 builder.Services.AddSingleton<RecipeCache>();
 builder.Services.AddMemoryCache();
 

@@ -1,0 +1,204 @@
+@page "/grocery/tickets/{Id:guid}"
+@inject GroceryService Grocery
+@inject ILogger<TicketDetailPage> Logger
+
+<PageTitle>@(ticket?.Ticket.Name ?? "Grocery ticket") · Food Magic</PageTitle>
+
+<div class="stack-24">
+    @if (loading)
+    {
+        <LoadingSkeleton Lines="3" Blocks="2" BlockHeight="160" Label="Loading the ticket" />
+    }
+    else if (loadError is not null)
+    {
+        <nav aria-label="Breadcrumb" class="crumbs"><a href="grocery/tickets">Grocery tickets</a></nav>
+        <div class="card stack-12">
+            <h1 class="h-card">Couldn't load this ticket</h1>
+            <ErrorBanner Message="@loadError" OnRetry="LoadAsync" />
+        </div>
+    }
+    else if (ticket is null)
+    {
+        <nav aria-label="Breadcrumb" class="crumbs"><a href="grocery/tickets">Grocery tickets</a></nav>
+        <EmptyState Image="images/icon-grocery.png" Title="Ticket not found" Text="It may have been removed, or the link is wrong.">
+            <a class="btn" href="grocery/tickets">Back to tickets</a>
+        </EmptyState>
+    }
+    else
+    {
+        var t = ticket.Ticket;
+        <nav aria-label="Breadcrumb" class="crumbs"><a href="grocery/tickets">Grocery tickets</a> / @StatusLabel / <span aria-current="page">@t.Name</span></nav>
+
+        <div class="page-head">
+            <div>
+                <div class="title-row">
+                    <h1 class="page-title">@t.Name</h1>
+                    <span class="st @StatusCss">@StatusLabel</span>
+                </div>
+                <p class="muted" style="margin: 4px 0 0">
+                    Made by @(ticket.MadeBy ?? "someone") on @PhTime.ShortDate(t.CreatedAt, DateTimeOffset.UtcNow)@if (ticket.CheckedInBy is { } by && t.ArchivedAt is { } at)
+                    {
+                        <text> · checked in by @by on @PhTime.ShortDate(at, DateTimeOffset.UtcNow)</text>
+                    }
+                </p>
+            </div>
+            <div class="actions">
+                <a class="btn2" href="grocery/tickets">Back to tickets</a>
+                @if (!ticket.IsArchived)
+                {
+                    <a class="btn2" href="@($"fridge/cart/{t.Id}")">@(t.Status == "in_cart" ? "Continue check-in" : "Done shopping: check in")</a>
+                }
+                <a class="btn" href="@($"grocery?reuse={t.Id}")">Reuse this list</a>
+            </div>
+        </div>
+
+        <dl class="facts">
+            <div class="fact"><dt>Budget</dt><dd>@Money.Peso(t.Budget)</dd></div>
+            <div class="fact"><dt>Planned</dt><dd>@Money.Peso(ticket.Planned)</dd></div>
+            @if (ticket.IsArchived)
+            {
+                <div class="fact"><dt>Spent</dt><dd class="spent">@Money.Peso(ticket.Spent)</dd></div>
+            }
+            <div class="fact"><dt>For</dt><dd>@t.People @(t.People == 1 ? "person" : "people")</dd></div>
+            <div class="fact">
+                <dt>Items</dt>
+                <dd>@(ticket.IsArchived ? $"{ticket.Bought} of {ticket.Included.Count()} bought" : $"{ticket.Included.Count()} to buy")</dd>
+            </div>
+        </dl>
+
+        <div class="body">
+            <section class="card dishes" aria-labelledby="dishes-title">
+                <h2 id="dishes-title" class="h-sm" style="margin-bottom: 6px">Dishes</h2>
+                <ul class="dish-list">
+                    @foreach (var d in ticket.Dishes)
+                    {
+                        <li class="dish">
+                            @if (d.Key is { } key)
+                            {
+                                <a href="@($"cook/recipe/{key}?people={d.People}")" class="link-strong">@d.Name</a>
+                            }
+                            else
+                            {
+                                <b>@d.Name</b>
+                            }
+                            <span class="muted small">@(d.MealType is { } m ? RecipeLook.MealLabel(m) : "")</span>
+                        </li>
+                    }
+                </ul>
+                <p class="muted small" style="margin: 12px 0 0">Reuse this list starts a new plan with the same dishes. Prices and missing items are worked out again from today's fridge.</p>
+            </section>
+
+            <section class="items" aria-labelledby="items-title">
+                <h2 id="items-title" class="h-sm">@(ticket.IsArchived ? "What was bought" : "Shopping list")</h2>
+                <div class="table-card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Item</th>
+                                <th scope="col">Planned</th>
+                                @if (ticket.IsArchived || t.Status == "in_cart")
+                                {
+                                    <th scope="col">Bought</th>
+                                    <th scope="col">Status</th>
+                                }
+                                else
+                                {
+                                    <th scope="col">Price source</th>
+                                }
+                                <th scope="col" class="num">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in ticket.Items.OrderByDescending(i => i.Included))
+                            {
+                                var ingredient = ingredients.GetValueOrDefault(item.IngredientId);
+                                <tr class="@(item.Included ? null : "off")">
+                                    <td><b>@(ingredient?.Name ?? "Ingredient")</b>@if (!item.Included)
+                                        {
+                                            <span class="sub">left off this list</span>
+                                        }</td>
+                                    <td class="amt">@Amount(item.QuantityNeeded, ingredient)</td>
+                                    @if (ticket.IsArchived || t.Status == "in_cart")
+                                    {
+                                        <td class="amt">@(item.QuantityBought is { } b && item.Status == "bought" ? Amount(b, ingredient) : "—")</td>
+                                        <td>
+                                            @switch (item.Status)
+                                            {
+                                                case "bought": <span class="st yes">Bought</span> break;
+                                                case "not_bought": <span class="st no">Not bought</span> break;
+                                                default: <span class="st archived">Not checked</span> break;
+                                            }
+                                        </td>
+                                        <td class="num">@Money.Peso(ticket.IsArchived ? GroceryMath.SpentFor(item) : item.PricePhp)</td>
+                                    }
+                                    else
+                                    {
+                                        <td><PriceTag Source="EffectivePrice.ParseSource(item.PriceSource)" /></td>
+                                        <td class="num">@(item.PriceSource == "NONE" ? "—" : Money.Peso(item.PricePhp))</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="@(ticket.IsArchived || t.Status == "in_cart" ? 4 : 3)"><b>@(ticket.IsArchived ? "Total spent" : "Total planned")</b></td>
+                                <td class="num"><b>@Money.Peso(ticket.IsArchived ? ticket.Spent : ticket.Planned)</b></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private TicketSummary? ticket;
+    private IReadOnlyDictionary<long, Ingredient> ingredients = new Dictionary<long, Ingredient>();
+    private bool loading = true;
+    private string? loadError;
+
+    private string StatusLabel => ticket?.Ticket.Status switch
+    {
+        "archived" => "Archived",
+        "in_cart" => "In cart",
+        _ => "Shopping",
+    };
+
+    private string StatusCss => ticket?.Ticket.Status switch
+    {
+        "archived" => "archived",
+        "in_cart" => "cart",
+        _ => "shopping",
+    };
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        loadError = null;
+        try
+        {
+            ticket = await Grocery.GetTicketAsync(Id);
+            ingredients = await Grocery.GetIngredientsAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load ticket {Id}", Id);
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private static string Amount(decimal quantity, Ingredient? ingredient) =>
+        ingredient is null ? UnitService.Number(quantity) : UnitService.Format(quantity, ingredient);
+}

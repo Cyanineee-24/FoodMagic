@@ -1,0 +1,370 @@
+@page "/grocery"
+@implements IDisposable
+@inject GroceryService Grocery
+@inject HouseholdService Households
+@inject FridgeService Fridge
+@inject NavigationManager Nav
+@inject ILogger<GroceryPlanPage> Logger
+
+<PageTitle>Plan your groceries · Food Magic</PageTitle>
+
+<div class="stack-24">
+    <div class="page-head">
+        <div class="title-row">
+            <img src="images/icon-grocery.png" alt="" width="72" height="72" style="display: block; flex: none" />
+            <div>
+                <div class="kicker">New grocery list</div>
+                <h1 class="page-title">Plan your groceries</h1>
+                <p class="muted" style="margin: 0">Set your budget, then pick dishes. You only pay for what's missing from your fridge.</p>
+            </div>
+        </div>
+        <div class="head-links">
+            <a href="grocery/tickets" class="link-strong">Saved tickets@(activeTickets > 0 ? $" ({activeTickets})" : "")</a>
+            <a href="grocery/prices" class="link-strong">Prices</a>
+        </div>
+    </div>
+
+    <div class="cols">
+        <aside class="card plan-form" aria-label="Plan">
+            <div>
+                <label class="lbl" for="budget">1. Budget</label>
+                <div class="budget @(budgetError is null ? null : "invalid")">
+                    <span aria-hidden="true">₱</span>
+                    <input id="budget" type="text" inputmode="decimal" autocomplete="off" value="@budgetText"
+                           @onchange="OnBudgetChanged" aria-describedby="budget-error" aria-invalid="@(budgetError is null ? null : "true")" />
+                </div>
+                <FieldMessage Id="budget-error" Text="@budgetError" />
+            </div>
+
+            <fieldset>
+                <legend class="lbl">2. Food type</legend>
+                <div class="chips">
+                    @foreach (var meal in RecipeService.MealTypes)
+                    {
+                        var on = meals.Contains(meal);
+                        <button class="chip @(on ? "on" : null)" type="button" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleMealAsync(meal)">@RecipeLook.MealLabel(meal)</button>
+                    }
+                </div>
+            </fieldset>
+
+            <div>
+                <span class="lbl" id="people-label">3. How many people?</span>
+                <div class="stepper" role="group" aria-labelledby="people-label">
+                    <button class="sq" type="button" aria-label="Fewer people" @onclick="() => SetPeopleAsync(people - 1)" disabled="@(people <= 1)">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14" /></svg>
+                    </button>
+                    <span class="count" aria-live="polite">@people</span>
+                    <button class="sq" type="button" aria-label="More people" @onclick="() => SetPeopleAsync(people + 1)" disabled="@(people >= 30)">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <span class="lbl">4. Leave out</span>
+                <ul class="chips" aria-label="Ingredients left out">
+                    @foreach (var i in leaveOut)
+                    {
+                        <li><Chip Text="@RecipeMath.ShortName(i.Name)" OnRemove="() => RemoveLeaveOutAsync(i)" /></li>
+                    }
+                    <li>
+                        <button class="chip chip-add" type="button" aria-expanded="@(adding ? "true" : "false")" @onclick="() => adding = !adding">+ Add</button>
+                    </li>
+                </ul>
+                @if (adding)
+                {
+                    <div class="add-out">
+                        <label class="label" for="out-search">Leave out an ingredient</label>
+                        <input class="input" id="out-search" type="search" autocomplete="off" placeholder="e.g. ampalaya" @bind="outSearch" @bind:event="oninput" />
+                        @if (outSearch.Trim().Length > 0 && catalog is not null)
+                        {
+                            var found = IngredientCatalog.Search(catalog, outSearch, 6).Where(i => leaveOut.All(l => l.Id != i.Id)).ToList();
+                            @if (found.Count == 0)
+                            {
+                                <p class="muted small" style="margin: 6px 0 0">No ingredient called “@outSearch.Trim()”.</p>
+                            }
+                            else
+                            {
+                                <ul class="results">
+                                    @foreach (var f in found)
+                                    {
+                                        <li><button type="button" class="res" @onclick="() => AddLeaveOutAsync(f)">@f.Name</button></li>
+                                    }
+                                </ul>
+                            }
+                        }
+                    </div>
+                }
+                <p class="muted small" style="margin: 8px 0 0">From your saved dislikes. Changes only apply to this list.</p>
+            </div>
+        </aside>
+
+        <section class="dishes" aria-labelledby="dishes-title" aria-busy="@(loading ? "true" : "false")">
+            <div class="dishes-head">
+                <h2 id="dishes-title" class="h-card">5. Pick dishes</h2>
+                <span class="muted small">@MealsText · @people @(people == 1 ? "person" : "people") · cost of missing items</span>
+            </div>
+
+            @if (loading)
+            {
+                <div class="grid">
+                    @for (var i = 0; i < 6; i++)
+                    {
+                        <div class="card"><LoadingSkeleton Lines="1" Blocks="1" BlockHeight="80" Label="Loading dishes" /></div>
+                    }
+                </div>
+            }
+            else if (loadError is not null)
+            {
+                <div class="card stack-12"><ErrorBanner Title="Couldn't load dishes." Message="@loadError" OnRetry="LoadAsync" /></div>
+            }
+            else if (plan is not null)
+            {
+                @if (plan.SpoonacularNotice is { } notice)
+                {
+                    <ErrorBanner Kind="info">@notice Showing <b>our recipes and your household's</b> only.</ErrorBanner>
+                }
+                @if (plan.HiddenByLeaveOut > 0)
+                {
+                    <p class="secondary" style="margin: 0">@(plan.HiddenByLeaveOut == 1 ? "1 dish is" : $"{plan.HiddenByLeaveOut} dishes are") hidden because of what you left out.</p>
+                }
+
+                @if (plan.Dishes.Count == 0)
+                {
+                    <EmptyState Image="images/icon-grocery.png" Title="No dishes for these food types"
+                                Text="Try another food type, or leave fewer ingredients out." />
+                }
+                else
+                {
+                    <div class="grid">
+                        @foreach (var d in plan.Dishes)
+                        {
+                            var on = selected.Contains(d.Recipe.Key);
+                            var tooMuch = !on && d.Cost > 0 && d.Cost > Left;
+                            <label class="dish @(on ? "on" : null) @(tooMuch ? "over" : null)">
+                                <div class="ph" style="@PhotoStyle(d.Recipe)">
+                                    <input class="ck" type="checkbox" checked="@on" @onchange="() => Toggle(d.Recipe.Key)" aria-describedby="@($"dish-{d.Recipe.Key}")" />
+                                    <span class="dsrc">@d.Recipe.SourceLabel</span>
+                                </div>
+                                <div class="dish-body" id="@($"dish-{d.Recipe.Key}")">
+                                    <span>
+                                        <h3 class="dish-name">@d.Recipe.Name</h3>
+                                        @if (tooMuch)
+                                        {
+                                            <span class="dish-note over-note">@(Left > 0 ? $"More than your {Money.Peso(Left)} left" : "You're already over budget")</span>
+                                        }
+                                        else if (d.ToBuy == 0)
+                                        {
+                                            <span class="dish-note ok-note">Nothing to buy</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="dish-note">@MealOf(d.Recipe) · @d.ToBuy to buy</span>
+                                        }
+                                    </span>
+                                    <span class="cost @(tooMuch ? "over-note" : null)">@Money.Peso(d.Cost)</span>
+                                </div>
+                            </label>
+                        }
+                    </div>
+                }
+
+                <div class="summary">
+                    <div class="summary-text">
+                        <div class="summary-line">
+                            <span>@(selected.Count == 1 ? "1 dish" : $"{selected.Count} dishes") selected</span>
+                            <span><b class="total">@Money.Peso(Total)</b> of @Money.Peso(budget)</span>
+                        </div>
+                        <div class="bar-track" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@GroceryMath.BarPercent(budget, Total)">
+                            <div class="bar-fill @(Total > budget ? "over" : null)" style="width: @(GroceryMath.BarPercent(budget, Total))%"></div>
+                        </div>
+                        @if (Total > budget)
+                        {
+                            <span class="over-text">@Money.Peso(Total - budget) over budget. You can still make the list.</span>
+                        }
+                    </div>
+                    <button type="button" class="btn make" @onclick="MakeList" disabled="@(selected.Count == 0 || budgetError is not null)">Make shopping list</button>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "budget")] private decimal? BudgetParam { get; set; }
+    [SupplyParameterFromQuery(Name = "people")] private int? PeopleParam { get; set; }
+    [SupplyParameterFromQuery(Name = "meals")] private string? MealsParam { get; set; }
+    [SupplyParameterFromQuery(Name = "dishes")] private string? DishesParam { get; set; }
+    [SupplyParameterFromQuery(Name = "out")] private string? OutParam { get; set; }
+    [SupplyParameterFromQuery(Name = "add")] private string? AddParam { get; set; }
+    [SupplyParameterFromQuery(Name = "reuse")] private Guid? ReuseParam { get; set; }
+
+    private decimal budget = 1500;
+    private string budgetText = "1,500";
+    private string? budgetError;
+    private List<string> meals = ["lunch", "dinner"];
+    private int people = 4;
+    private List<Ingredient> leaveOut = [];
+    private HashSet<RecipeKey> selected = [];
+    private IReadOnlyList<Ingredient>? catalog;
+    private int activeTickets;
+
+    private bool adding;
+    private string outSearch = "";
+
+    private GroceryPlan? plan;
+    private bool loading = true;
+    private string? loadError;
+    private CancellationTokenSource? cts;
+
+    // The real total: selected dishes merged into one list (shared ingredients counted once).
+    private decimal Total => plan is null || selected.Count == 0 ? 0
+        : GroceryMath.Build(plan.Dishes.Where(d => selected.Contains(d.Recipe.Key)).Select(d => new PlannedDish(d.Recipe, people)).ToList(),
+            plan.Fridge, plan.Prices).Total;
+
+    private decimal Left => budget - Total;
+
+    private string MealsText => meals.Count == 0 ? "No food type" : string.Join(" and ", meals.Select(RecipeLook.MealLabel)).ToLowerInvariant() is var t && t.Length > 0 ? char.ToUpperInvariant(t[0]) + t[1..] : t;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            catalog = await Fridge.GetIngredientsAsync();
+            var dislikes = await Households.GetDislikesAsync();
+            var tickets = await Grocery.GetTicketsAsync();
+            activeTickets = tickets.Count(t => !t.IsArchived);
+
+            // From the address bar: back from the list, "Add missing to grocery" on Cook, or "Reuse this list".
+            if (BudgetParam is > 0) SetBudget(BudgetParam.Value);
+            if (PeopleParam is { } p) people = Math.Clamp(p, 1, 30);
+            if (GroceryQuery.ParseMeals(MealsParam) is { Count: > 0 } m) meals = [.. m];
+            foreach (var k in GroceryQuery.ParseKeys(DishesParam)) selected.Add(k);
+            if (RecipeKey.Parse(AddParam) is { } add) selected.Add(add);
+
+            var outIds = GroceryQuery.ParseIds(OutParam);
+            leaveOut = OutParam is null ? [.. dislikes] : catalog.Where(i => outIds.Contains(i.Id)).ToList();
+
+            if (ReuseParam is { } reuseId && tickets.FirstOrDefault(t => t.Ticket.Id == reuseId) is { } old)
+            {
+                SetBudget(old.Ticket.Budget);
+                people = old.Ticket.People;
+                foreach (var key in old.Dishes.Select(d => d.Key).OfType<RecipeKey>()) selected.Add(key);
+                var oldMeals = old.Dishes.Select(d => d.MealType).OfType<string>().Distinct().ToList();
+                if (oldMeals.Count > 0) meals = oldMeals;
+            }
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the grocery plan's starting data");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        cts?.Cancel();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+        loading = plan is null;
+        loadError = null;
+        try
+        {
+            var result = await Grocery.GetPlanAsync(meals.Count == 0 ? RecipeService.MealTypes : meals, people,
+                leaveOut.Select(i => i.Id).ToHashSet(), selected, token);
+            if (!token.IsCancellationRequested) plan = result;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the grocery plan");
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested) loading = false;
+        }
+    }
+
+    private void SetBudget(decimal value)
+    {
+        budget = decimal.Round(value, 2);
+        budgetText = UnitService.Number(budget);
+        budgetError = null;
+    }
+
+    private void OnBudgetChanged(ChangeEventArgs e)
+    {
+        budgetText = e.Value?.ToString() ?? "";
+        var value = UnitService.ParseAmount(budgetText.Replace("₱", ""));
+        if (value is null or <= 0 or > 1_000_000)
+        {
+            budgetError = "Enter a budget in pesos, like 1,500.";
+            return;
+        }
+        SetBudget(value.Value);
+    }
+
+    private Task ToggleMealAsync(string meal)
+    {
+        if (!meals.Remove(meal)) meals.Add(meal);
+        meals = RecipeService.MealTypes.Where(meals.Contains).ToList();
+        return LoadAsync();
+    }
+
+    private Task SetPeopleAsync(int value)
+    {
+        people = Math.Clamp(value, 1, 30);
+        return LoadAsync();
+    }
+
+    private Task RemoveLeaveOutAsync(Ingredient ingredient)
+    {
+        leaveOut.RemoveAll(i => i.Id == ingredient.Id);
+        return LoadAsync();
+    }
+
+    private Task AddLeaveOutAsync(Ingredient ingredient)
+    {
+        leaveOut.Add(ingredient);
+        outSearch = "";
+        adding = false;
+        // A dish that's now left out can't stay selected.
+        selected.RemoveWhere(k => plan?.Dishes.FirstOrDefault(d => d.Recipe.Key == k)?.Recipe.Lines.Any(l => l.Ingredient?.Id == ingredient.Id) == true);
+        return LoadAsync();
+    }
+
+    private void Toggle(RecipeKey key)
+    {
+        if (!selected.Remove(key)) selected.Add(key);
+    }
+
+    private void MakeList()
+    {
+        var keys = plan!.Dishes.Select(d => d.Recipe.Key).Where(selected.Contains).ToList();
+        Nav.NavigateTo("grocery/list?" + GroceryQuery.Build(budget, people, meals, keys, leaveOut.Select(i => i.Id)));
+    }
+
+    private string MealOf(RecipeDetail r) =>
+        RecipeLook.MealLabel(r.MealTypes.FirstOrDefault(meals.Contains) ?? r.MealTypes.FirstOrDefault() ?? "");
+
+    private static string PhotoStyle(RecipeDetail r) => r.PhotoUrl is { } url
+        ? $"background-image: url('{url}'); background-size: cover; background-position: center;"
+        : $"background: {RecipeLook.ColourFor(r.Name)};";
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}

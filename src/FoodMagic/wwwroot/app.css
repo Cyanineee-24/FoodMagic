@@ -132,6 +132,7 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
 
 .stack-28 { display: flex; flex-direction: column; gap: 28px; }
 .stack-24 { display: flex; flex-direction: column; gap: 24px; }
+.stack-20 { display: flex; flex-direction: column; gap: 20px; }
 .stack-18 { display: flex; flex-direction: column; gap: 18px; }
 .stack-16 { display: flex; flex-direction: column; gap: 16px; }
 .stack-12 { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
@@ -472,6 +473,79 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+}
+
+/* ---------- Price source badges (PriceTag) ---------- */
+
+.src {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.src.dti { background: var(--turmeric-soft); color: var(--turmeric-text); }
+.src.da { background: var(--green-soft); color: var(--green-dark); }
+.src.own { background: var(--clay-soft); color: var(--clay-text); }
+.src.none { background: var(--border-row); color: var(--text-2); }
+
+/* Status badges on tickets */
+.st {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.st.shopping { background: var(--clay-soft); color: var(--clay-text); }
+.st.cart, .st.yes { background: var(--green-soft); color: var(--green-dark); }
+.st.archived { background: var(--border-row); color: var(--text-2); }
+.st.no { background: var(--clay-soft); color: var(--clay-text); }
+
+/* Breadcrumbs */
+.crumbs {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.crumbs a {
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* Grey "people" stepper and chips used on Cook and Grocery */
+.stepper {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.stepper .sq {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border-input);
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    padding: 0;
+    cursor: pointer;
+}
+
+.stepper .sq:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.stepper .count {
+    font-size: 26px;
+    font-weight: 700;
+    min-width: 32px;
+    text-align: center;
 }
 
 /* ---------- Chips ---------- */

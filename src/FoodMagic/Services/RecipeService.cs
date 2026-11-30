@@ -107,6 +107,54 @@ public sealed class RecipeService(
         return CookRanking.Rank(ours, fromSpoonacular, query, fridgeById, notice);
     }
 
+    // ---- Grocery plan page ------------------------------------------------------------------------
+
+    /// <summary>
+    /// Every dish that fits the meal types (ours + a few from Spoonacular per meal type), minus those with
+    /// left-out ingredients. Unlike Cook, nothing is dropped for missing ingredients: buying them is the point.
+    /// </summary>
+    public async Task<(List<RecipeDetail> Recipes, int Hidden, string? Notice)> GetCandidatesAsync(
+        IReadOnlyCollection<string> mealTypes, IReadOnlySet<long> leaveOut, CancellationToken ct = default)
+    {
+        var client = await currentUser.GetClientAsync();
+        var ingredients = await catalog.GetAllAsync(client);
+        var ours = (await LoadOurRecipesAsync(client, ingredients, recipeId: null))
+            .Where(r => r.MealTypes.Any(mealTypes.Contains)).ToList();
+
+        var fromSpoonacular = new List<RecipeDetail>();
+        string? notice = null;
+        if (spoonacular.IsConfigured)
+        {
+            var exclude = ingredients.Where(i => leaveOut.Contains(i.Id))
+                .SelectMany(i => IngredientMatcher.NamesOf(i.Name).Skip(1).DefaultIfEmpty(i.Name.ToLowerInvariant()))
+                .ToList();
+            var matcher = new IngredientMatcher(ingredients);
+            // "lunch" and "dinner" both ask Spoonacular for main courses: ask once.
+            foreach (var type in mealTypes.Select(SpoonacularMapper.TypeFor).Distinct())
+            {
+                try
+                {
+                    var meal = mealTypes.First(m => SpoonacularMapper.TypeFor(m) == type);
+                    var raw = await spoonacular.SearchAsync(new SpoonacularSearch(meal, [], exclude, null, Number: 6), ct);
+                    await cache.SaveAsync(raw);
+                    fromSpoonacular.AddRange(raw.Select(r => SpoonacularMapper.ToDetail(r, matcher)));
+                }
+                catch (SpoonacularUnavailableException e)
+                {
+                    logger.LogWarning(e, "Spoonacular search for the plan page failed");
+                    notice = e.QuotaReached
+                        ? "Today's limit for the online recipe library was reached."
+                        : "The online recipe library isn't answering.";
+                    break;
+                }
+            }
+        }
+
+        var all = ours.Concat(fromSpoonacular).GroupBy(r => r.Key).Select(g => g.First()).ToList();
+        var kept = all.Where(r => !r.Lines.Any(l => l.Ingredient is not null && leaveOut.Contains(l.Ingredient.Id))).ToList();
+        return (kept, all.Count - kept.Count, notice);
+    }
+
     // ---- Recipe page ------------------------------------------------------------------------------
 
     public async Task<RecipeDetail?> GetAsync(RecipeKey key, CancellationToken ct = default)

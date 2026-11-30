@@ -1,0 +1,25 @@
+@* Where a price comes from: DTI SRP, DA market, the household's own, or none. *@
+<span class="src @Css">@Label</span>
+
+@code {
+    [Parameter, EditorRequired] public PriceSource Source { get; set; }
+    /// <summary>"DA market price" on the shopping list, "DA market" in tighter tables.</summary>
+    [Parameter] public bool Long { get; set; }
+    [Parameter] public string? SetBy { get; set; }
+
+    private string Css => Source switch
+    {
+        PriceSource.DtiSrp => "dti",
+        PriceSource.DaMarket => "da",
+        PriceSource.Household => "own",
+        _ => "none",
+    };
+
+    private string Label => Source switch
+    {
+        PriceSource.DtiSrp => "DTI SRP",
+        PriceSource.DaMarket => Long ? "DA market price" : "DA market",
+        PriceSource.Household => SetBy is { Length: > 0 } by ? $"by {by}" : "Your price",
+        _ => "No price",
+    };
+}
