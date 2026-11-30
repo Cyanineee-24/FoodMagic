@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject NavigationManager Nav
+@inject HouseholdService Households
+@inject ILogger<MainLayout> Logger
 
 <div class="pg">
     <a class="skip" href="@SkipHref">Skip to content</a>
@@ -21,19 +23,32 @@
                 <input type="search" aria-label="Search recipes and ingredients" placeholder="Search recipes and ingredients" @bind="search" />
             </form>
             <a class="av" href="household" aria-label="Household and profile">
-                @if (string.IsNullOrEmpty(UserInitial))
+                @if (me is null)
                 {
                     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
                 }
                 else
                 {
-                    @UserInitial
+                    @me.Initial
                 }
             </a>
         </div>
     </header>
     <main id="main" class="wrap content" tabindex="-1">
-        @Body
+        @if (loadError is not null)
+        {
+            <div class="card stack-12" style="max-width: 640px">
+                <ErrorBanner Title="Couldn't load your household." Message="@loadError" OnRetry="LoadAsync" Busy="loading" />
+            </div>
+        }
+        else if (me?.HasHousehold == true)
+        {
+            @Body
+        }
+        else
+        {
+            <LoadingSkeleton Lines="3" />
+        }
     </main>
 </div>
 
@@ -58,13 +73,49 @@
     ];
 
     private string search = "";
-
-    // Filled in once accounts exist (Phase 1). Until then the avatar shows a person icon.
-    private string? UserInitial => null;
+    private Me? me;
+    private bool loading;
+    private string? loadError;
 
     private string SkipHref => $"{Nav.ToBaseRelativePath(Nav.Uri).Split('#')[0]}#main";
 
-    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        await LoadAsync();
+    }
+
+    // Every app page needs a household. People without one (new, or just left) go to the Join page.
+    private async Task LoadAsync()
+    {
+        loading = true;
+        loadError = null;
+        try
+        {
+            me = await Households.GetMeAsync();
+            if (!me.HasHousehold)
+            {
+                Nav.NavigateTo("/join", forceLoad: true);
+            }
+        }
+        catch (SessionExpiredException)
+        {
+            // The page is reloading to refresh the session.
+        }
+        catch (NotSignedInException)
+        {
+            Nav.NavigateTo("/login", forceLoad: true);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the signed-in user's household");
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
 
     private bool IsActive(NavItem item)
     {

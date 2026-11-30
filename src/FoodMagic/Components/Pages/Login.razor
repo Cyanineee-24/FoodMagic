@@ -1,9 +1,13 @@
 @page "/login"
 @layout AuthLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject ILogger<Login> Logger
 
 <PageTitle>Log in · Food Magic</PageTitle>
 
-@* Layout and copy from mockups/Login.dc.html. Supabase sign-in is wired up in Phase 1. *@
 <AuthPhoto Background="#6B4423"
            Caption="a family table of Filipino dishes"
            Kicker="Food Magic"
@@ -16,19 +20,94 @@
         <h1 class="auth-title">Welcome back</h1>
         <p class="muted" style="margin: 0">Log in to your household's kitchen.</p>
     </div>
-    <form class="stack-form" @onsubmit:preventDefault>
+
+    @if (Notice is { } notice)
+    {
+        <ErrorBanner Kind="ok" Message="@notice" />
+    }
+    @if (formError is not null)
+    {
+        <ErrorBanner Message="@formError" />
+    }
+
+    <EditForm EditContext="editContext" FormName="login" OnValidSubmit="LogInAsync" class="stack-form" novalidate>
+        <DataAnnotationsValidator />
         <div>
             <label class="label" for="email">Email</label>
-            <input class="input" id="email" type="email" autocomplete="email" />
+            <InputText class="input" id="email" type="email" autocomplete="email" @bind-Value="Model.Email" aria-describedby="email-error" />
+            <ValidationMessage For="() => Model.Email" id="email-error" />
         </div>
         <div>
             <label class="label" for="pw">Password</label>
-            <input class="input" id="pw" type="password" autocomplete="current-password" />
+            <InputText class="input" id="pw" type="password" autocomplete="current-password" @bind-Value="Model.Password" aria-describedby="pw-error" />
+            <ValidationMessage For="() => Model.Password" id="pw-error" />
         </div>
         <a href="forgot-password" class="link-sm" style="align-self: flex-end">Forgot password?</a>
         <button type="submit" class="btn btn-lg">Log in</button>
-    </form>
+    </EditForm>
+
     <p class="muted" style="margin: 0; text-align: center; font-size: 15px">
         New here? <a href="register" class="link-strong">Create an account</a>
     </p>
 </AuthForm>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm] private LoginForm Model { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "ReturnUrl")] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "confirmed")] private string? Confirmed { get; set; }
+    [SupplyParameterFromQuery(Name = "loggedout")] private string? LoggedOut { get; set; }
+
+    private EditContext editContext = default!;
+    private ValidationMessageStore messages = default!;
+    private string? formError;
+
+    private string? Notice =>
+        Confirmed is not null ? "Email confirmed. Log in to finish setting up your household."
+        : LoggedOut is not null ? "You've logged out."
+        : null;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new LoginForm();
+        editContext = new EditContext(Model);
+        messages = new ValidationMessageStore(editContext);
+        editContext.OnFieldChanged += (_, e) => messages.Clear(e.FieldIdentifier);
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method) && HttpContext.User.Identity?.IsAuthenticated == true)
+        {
+            Nav.NavigateTo(SafeRedirect.LocalOrHome(ReturnUrl));
+        }
+    }
+
+    private async Task LogInAsync()
+    {
+        AuthResult result;
+        try
+        {
+            result = await Auth.LogInAsync(Model.Email, Model.Password);
+        }
+        catch (Exception e)
+        {
+            var message = FriendlyErrors.For(e);
+            if (message is FriendlyErrors.WrongLogin or FriendlyErrors.NotConfirmed)
+            {
+                // Login errors sit under the field (mockups/EmptyStates.dc.html).
+                messages.Add(() => Model.Password, message);
+                editContext.NotifyValidationStateChanged();
+            }
+            else
+            {
+                Logger.LogWarning(e, "Log in failed");
+                formError = message;
+            }
+            return;
+        }
+
+        await AuthCookie.SignInAsync(HttpContext, result.Session!);
+        Nav.NavigateTo(result.HasHousehold
+            ? SafeRedirect.LocalOrHome(ReturnUrl)
+            : JoinHousehold.Url(result.HouseholdError));
+    }
+}

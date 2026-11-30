@@ -1,0 +1,24 @@
+@* Grey blocks in the shape of the content (mockups/EmptyStates.dc.html, "Any list · loading"). *@
+<div class="skeleton" aria-busy="true" aria-label="@Label" role="status">
+    <div class="sk" style="height: 20px; width: 60%"></div>
+    @for (var i = 0; i < Lines; i++)
+    {
+        <div class="sk" style="height: 14px; width: @(i % 2 == 0 ? 90 : 80)%"></div>
+    }
+    @if (Blocks > 0)
+    {
+        <div class="sk-row">
+            @for (var i = 0; i < Blocks; i++)
+            {
+                <div class="sk" style="height: @(BlockHeight)px"></div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Lines { get; set; } = 2;
+    [Parameter] public int Blocks { get; set; } = 2;
+    [Parameter] public int BlockHeight { get; set; } = 72;
+    [Parameter] public string Label { get; set; } = "Loading";
+}

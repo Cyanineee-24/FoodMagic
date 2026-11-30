@@ -1,0 +1,24 @@
+.found {
+    padding: 16px 18px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    border-color: var(--green);
+}
+
+.found-ic {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.signed-in {
+    margin: 0;
+    font-size: 14px;
+}

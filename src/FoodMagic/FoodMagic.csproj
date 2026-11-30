@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- In static server rendering, NavigateTo returns instead of throwing (the .NET 10 template default). -->
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <UserSecretsId>foodmagic-5b1f0c2e-7a43-4d0e-9b8e-2f6a1c3d9e47</UserSecretsId>
   </PropertyGroup>
 

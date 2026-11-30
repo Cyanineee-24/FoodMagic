@@ -12,12 +12,25 @@
     <link rel="stylesheet" href="@Assets["FoodMagic.styles.css"]" />
     <link rel="icon" type="image/png" href="images/icon-fridge.png" />
     <ImportMap />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
+    <Routes @rendermode="PageRenderMode" />
     <script src="_framework/blazor.web.js"></script>
 </body>
 
 </html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    // App pages are interactive. Pages marked [ExcludeFromInteractiveRouting] (log in, register, reset
+    // password, join) render as plain server forms because they need to set the auth cookie.
+    // Prerendering is off so each page loads its data once, not once for the prerender and again live.
+    private static readonly IComponentRenderMode Interactive = new InteractiveServerRenderMode(prerender: false);
+
+    private IComponentRenderMode? PageRenderMode =>
+        HttpContext.AcceptsInteractiveRouting() ? Interactive : null;
+}

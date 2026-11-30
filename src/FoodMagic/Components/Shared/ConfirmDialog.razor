@@ -1,0 +1,49 @@
+@* A modal question. Focus moves to Cancel when it opens; Escape closes it. *@
+@if (Open)
+{
+    <div class="dlg-backdrop" @onclick="Cancel"></div>
+    <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-body" @onkeydown="OnKey">
+        <h2 id="dlg-title" class="dlg-title">@Title</h2>
+        <div id="dlg-body" class="dlg-body">@ChildContent</div>
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <ErrorBanner Message="@Error" />
+        }
+        <div class="dlg-actions">
+            <button @ref="cancelButton" type="button" class="btn2" @onclick="Cancel" disabled="@Busy">@CancelText</button>
+            <button type="button" class="btn @(Danger ? "btn-danger" : null)" @onclick="Confirm" disabled="@Busy">@(Busy ? BusyText : ConfirmText)</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string ConfirmText { get; set; } = "Confirm";
+    [Parameter] public string BusyText { get; set; } = "Working…";
+    [Parameter] public string CancelText { get; set; } = "Cancel";
+    [Parameter] public bool Danger { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private ElementReference cancelButton;
+    private bool wasOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !wasOpen)
+        {
+            await cancelButton.FocusAsync();
+        }
+        wasOpen = Open;
+    }
+
+    private Task Confirm() => OnConfirm.InvokeAsync();
+
+    private Task Cancel() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync();
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? Cancel() : Task.CompletedTask;
+}

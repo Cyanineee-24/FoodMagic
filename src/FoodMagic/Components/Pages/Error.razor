@@ -1,25 +1,33 @@
 @page "/Error"
 @using System.Diagnostics
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout AuthLayout
 
 <PageTitle>Error · Food Magic</PageTitle>
 
-<div class="stack">
-    <h1 class="page-title">Something went wrong</h1>
-    <div class="banner banner-error" role="alert">
-        An error happened while processing your request. Please try again.
-    </div>
-    @if (ShowRequestId)
+<AuthPhoto Background="#6B4423"
+           Caption="a pot boiling over"
+           Kicker="Food Magic"
+           Headline="Something boiled over."
+           Text="An error happened while loading this page. Your fridge and tickets are safe." />
+
+<AuthForm MaxWidth="420" Gap="24">
+    <img src="images/logo.png" alt="Food Magic" width="161" height="56" style="display: block" />
+    <h1 class="auth-title">Something went wrong</h1>
+    <ErrorBanner Message="Please try again in a moment." />
+    @if (!string.IsNullOrEmpty(RequestId))
     {
-        <p class="muted">Request ID: <code>@RequestId</code></p>
+        <p class="muted" style="margin: 0; font-size: 14px">Request ID: <code>@RequestId</code></p>
     }
-</div>
+    <a class="btn btn-lg" href="/">Go to the dashboard</a>
+</AuthForm>
 
 @code {
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 
     private string? RequestId { get; set; }
-    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
 
     protected override void OnInitialized() =>
         RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;

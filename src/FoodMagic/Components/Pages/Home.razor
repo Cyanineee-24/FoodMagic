@@ -1,17 +1,28 @@
 @page "/"
+@inject HouseholdService Households
 
 <PageTitle>Dashboard · Food Magic</PageTitle>
 
 @* Placeholder until Phase 6 builds the real Dashboard (mockups/Dashboard.dc.html). *@
 <div class="stack">
     <div>
-        <div class="kicker">Food Magic</div>
-        <h1 class="page-title">Magandang araw</h1>
+        <div class="kicker">@me?.Household?.Name</div>
+        <h1 class="page-title">Magandang araw, @me?.FirstName</h1>
     </div>
     <div class="card">
-        <p class="muted" style="margin: 0">
-            The project is set up. Accounts and households come next (Phase 1 in docs/BUILD_PLAN.md).
-            <a href="login">See the log in layout</a>.
+        <p class="secondary" style="margin: 0">
+            Your account and household are set up. The fridge comes next.
+            Meanwhile, <a href="household">invite your family</a> with your household's code.
         </p>
     </div>
 </div>
+
+@code {
+    private Me? me;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The layout already loaded this, so it comes from the cache.
+        me = await Households.GetMeAsync();
+    }
+}

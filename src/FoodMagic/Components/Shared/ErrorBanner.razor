@@ -1,0 +1,37 @@
+@* Status bar from mockups/EmptyStates.dc.html. Kind: error (couldn't save / load), warn (over budget), info, ok. *@
+<div class="bar bar-@Kind" role="@(Kind is "error" or "warn" ? "alert" : "status")">
+    @switch (Kind)
+    {
+        case "error":
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9z" /><path d="M3 3l18 18" /></svg>
+            break;
+        case "ok":
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+            break;
+        default:
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>
+            break;
+    }
+    <span>
+        @if (!string.IsNullOrEmpty(Title))
+        {
+            <b>@Title</b>
+            @(" ")
+        }
+        @Message@ChildContent
+    </span>
+</div>
+@if (OnRetry.HasDelegate)
+{
+    <button class="btn" type="button" @onclick="OnRetry" disabled="@Busy">@(Busy ? "Trying…" : RetryText)</button>
+}
+
+@code {
+    [Parameter] public string Kind { get; set; } = "error";
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnRetry { get; set; }
+    [Parameter] public string RetryText { get; set; } = "Try again";
+    [Parameter] public bool Busy { get; set; }
+}

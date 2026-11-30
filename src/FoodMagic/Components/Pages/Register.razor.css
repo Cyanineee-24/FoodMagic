@@ -1,0 +1,80 @@
+.reg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.span-all {
+    grid-column: 1 / -1;
+}
+
+.hh {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hh legend {
+    font-weight: 700;
+    margin-bottom: 12px;
+    padding: 0;
+}
+
+.opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.opt {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border-input);
+    background: var(--white);
+    color: var(--text);
+    flex: 1 1 220px;
+    cursor: pointer;
+}
+
+/* The selected option gets the green border (no JavaScript needed). */
+.opt:has(input:checked) {
+    border: 2px solid var(--green);
+    padding: 15px;
+    background: #F1F5EA;
+}
+
+.opt:has(input:focus-visible) {
+    box-shadow: var(--focus);
+}
+
+.opt ::deep input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--green);
+    margin: 2px 0 0;
+    flex: none;
+}
+
+.opt-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.opt-text span {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+/* Show the household-name field or the invite-code field, depending on the choice. */
+.hh:has(#hh-join:checked) .if-create,
+.hh:has(#hh-create:checked) .if-join {
+    display: none;
+}

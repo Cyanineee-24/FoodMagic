@@ -1,0 +1,20 @@
+@page "/not-found"
+@attribute [AllowAnonymous]
+@layout AuthLayout
+
+<PageTitle>Page not found · Food Magic</PageTitle>
+
+<AuthPhoto Background="#6B4423"
+           Caption="an empty plate on a banana leaf"
+           Kicker="Food Magic"
+           Headline="Nothing cooking here."
+           Text="The page you're looking for doesn't exist or has moved." />
+
+<AuthForm MaxWidth="420" Gap="24">
+    <img src="images/logo.png" alt="Food Magic" width="161" height="56" style="display: block" />
+    <div class="stack-sm">
+        <h1 class="auth-title">Page not found</h1>
+        <p class="muted" style="margin: 0">Check the address, or head back to your kitchen.</p>
+    </div>
+    <a class="btn btn-lg" href="/">Go to the dashboard</a>
+</AuthForm>

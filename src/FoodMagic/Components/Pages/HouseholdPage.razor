@@ -1,0 +1,378 @@
+@page "/household"
+@implements IDisposable
+@inject HouseholdService Households
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject ILogger<HouseholdPage> Logger
+
+<PageTitle>Household and profile · Food Magic</PageTitle>
+
+<div class="stack-28">
+    <div class="page-head">
+        <div>
+            <div class="kicker">Account</div>
+            <h1 class="page-title">Household and profile</h1>
+        </div>
+        <form method="post" action="logout">
+            <AntiforgeryToken />
+            <button type="submit" class="btn2 btn2-sm logout">Log out</button>
+        </form>
+    </div>
+
+    @if (loadError is not null)
+    {
+        <div class="card stack-12">
+            <ErrorBanner Title="Couldn't load your household." Message="@loadError" OnRetry="LoadAsync" Busy="loading" />
+        </div>
+    }
+    else if (loading || me?.Household is null)
+    {
+        <div class="cols">
+            <section class="card col"><LoadingSkeleton Lines="3" Blocks="1" /></section>
+            <section class="card col"><LoadingSkeleton Lines="2" Blocks="0" /></section>
+        </div>
+    }
+    else
+    {
+        var household = me.Household;
+        <div class="cols">
+            <section class="card col stack-18" aria-labelledby="hh-name">
+                <h2 id="hh-name" class="h-card">@household.Name</h2>
+
+                <div class="invite">
+                    <div>
+                        <div class="invite-label" id="invite-label">Invite code</div>
+                        <div class="invite-code" aria-labelledby="invite-label">@household.InviteCode</div>
+                        <div class="muted" style="font-size: 14px">Share it so family can join this fridge.</div>
+                    </div>
+                    <button class="btn2 btn2-sm btn2-green" type="button" @onclick="CopyCodeAsync">@(copied ? "Copied" : "Copy code")</button>
+                    <span class="sr-only" role="status">@copyStatus</span>
+                </div>
+
+                <div>
+                    <h3 class="members-title">Members (@members.Count)</h3>
+                    <ul class="members">
+                        @for (var i = 0; i < members.Count; i++)
+                        {
+                            var m = members[i];
+                            var tone = AvatarTones[i % AvatarTones.Length];
+                            <li class="mem">
+                                <span class="ava" style="background: @tone.Bg; color: @tone.Fg" aria-hidden="true">@Initial(m.Name)</span>
+                                <span class="mem-name">@m.Name@if (m.IsYou)
+                                    {
+                                        @(" ")<span class="muted" style="font-size: 14px">(you)</span>
+                                    }</span>
+                                <span class="mem-note">@(m.IsCreator ? "Created the household" : $"Joined {PhTime.ShortDate(m.JoinedAt, DateTimeOffset.UtcNow)}")</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+                <p class="secondary" style="margin: 0; font-size: 15px">
+                    Market prices different from ours? <a href="grocery/prices" class="link-strong" style="text-decoration: underline">Set household prices</a>
+                </p>
+
+                <div class="leave">
+                    <button type="button" class="link-button danger" @onclick="() => leaveOpen = true">Leave household</button>
+                </div>
+            </section>
+
+            <section class="card col stack-16" aria-labelledby="dislikes-title">
+                <div>
+                    <h2 id="dislikes-title" class="h-card">My dislikes</h2>
+                    <p class="muted" style="margin: 4px 0 0">Filled in for you in Grocery and Cook. You can still change them for a single search.</p>
+                </div>
+
+                @if (dislikesError is not null)
+                {
+                    <ErrorBanner Title="Couldn't load your dislikes." Message="@dislikesError" OnRetry="LoadDislikesAsync" />
+                }
+                else if (dislikes.Count == 0)
+                {
+                    <p class="secondary" style="margin: 0">No dislikes yet. Add ingredients you'd rather leave out of recipes.</p>
+                }
+                else
+                {
+                    <ul class="chips" aria-label="Your dislikes">
+                        @foreach (var d in dislikes)
+                        {
+                            <li><Chip Text="@d.Name" OnRemove="() => RemoveDislikeAsync(d)" Disabled="saving" /></li>
+                        }
+                    </ul>
+                }
+
+                @if (saveError is not null)
+                {
+                    <ErrorBanner Title="Couldn't save your changes." Message="@saveError" OnRetry="RetrySaveAsync" Busy="saving" />
+                }
+
+                <div class="add-dislike">
+                    <label class="label" for="addd">Add a dislike</label>
+                    <input class="input" id="addd" type="search" autocomplete="off" placeholder="Search ingredients, e.g. okra"
+                           aria-describedby="addd-status" @bind="search" @bind:event="oninput" @bind:after="OnSearchChanged" />
+                    <div id="addd-status" class="sr-only" role="status">@SearchStatus</div>
+                    @if (search.Trim().Length > 0)
+                    {
+                        @if (searchError is not null)
+                        {
+                            <p class="field-error">@searchError</p>
+                        }
+                        else if (searching && results.Count == 0)
+                        {
+                            <p class="muted suggest-note">Searching…</p>
+                        }
+                        else if (results.Count == 0)
+                        {
+                            <p class="muted suggest-note">No ingredients match “@search.Trim()”.</p>
+                        }
+                        else
+                        {
+                            <ul class="suggest" aria-label="Matching ingredients">
+                                @foreach (var r in results)
+                                {
+                                    <li>
+                                        <button type="button" class="suggest-item" @onclick="() => AddDislikeAsync(r)" disabled="@saving">
+                                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                                            @r.Name <span class="muted">· @r.Category</span>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    }
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+<ConfirmDialog Open="leaveOpen" Title="@($"Leave {me?.Household?.Name}?")" ConfirmText="Leave household" BusyText="Leaving…"
+               Danger="true" Busy="leaving" Error="@leaveError" OnConfirm="LeaveAsync" OnCancel="() => { leaveOpen = false; leaveError = null; }">
+    <p style="margin: 0">You'll stop seeing its fridge, grocery tickets and prices. The others keep them. You can come back with the invite code.</p>
+</ConfirmDialog>
+
+@code {
+    private static readonly (string Bg, string Fg)[] AvatarTones =
+    [
+        ("#E9F0E1", "#1F3A2C"),
+        ("#F5EAD2", "#6B4512"),
+        ("#F8E6D8", "#7A3317"),
+    ];
+
+    private Me? me;
+    private List<Member> members = [];
+    private List<Ingredient> dislikes = [];
+    private bool loading = true;
+    private string? loadError;
+    private string? dislikesError;
+
+    private string search = "";
+    private List<Ingredient> results = [];
+    private bool searching;
+    private string? searchError;
+    private CancellationTokenSource? searchCts;
+
+    private bool saving;
+    private string? saveError;
+    private Func<Task>? retrySave;
+
+    private bool copied;
+    private string copyStatus = "";
+
+    private bool leaveOpen;
+    private bool leaving;
+    private string? leaveError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        loadError = null;
+        try
+        {
+            me = await Households.GetMeAsync();
+            var membersTask = Households.GetMembersAsync();
+            var dislikesTask = LoadDislikesAsync();
+            members = [.. await membersTask];
+            await dislikesTask;
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the household page");
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task LoadDislikesAsync()
+    {
+        dislikesError = null;
+        try
+        {
+            dislikes = [.. await Households.GetDislikesAsync()];
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load dislikes");
+            dislikesError = FriendlyErrors.For(e);
+        }
+    }
+
+    // ---- Invite code ---------------------------------------------------------------------
+
+    private async Task CopyCodeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", me!.Household!.InviteCode);
+            copied = true;
+            copyStatus = "Invite code copied.";
+        }
+        catch (JSException)
+        {
+            copyStatus = "Couldn't copy. Select the code and copy it yourself.";
+            return;
+        }
+
+        StateHasChanged();
+        await Task.Delay(2000);
+        copied = false;
+        copyStatus = "";
+    }
+
+    // ---- Dislikes ------------------------------------------------------------------------
+
+    private string SearchStatus =>
+        search.Trim().Length == 0 || searching ? ""
+        : results.Count == 0 ? "No matching ingredients."
+        : $"{results.Count} matching ingredients.";
+
+    private async Task OnSearchChanged()
+    {
+        searchCts?.Cancel();
+        searchCts = new CancellationTokenSource();
+        var token = searchCts.Token;
+        var term = search;
+        searchError = null;
+
+        if (SearchTerm.Clean(term).Length == 0)
+        {
+            results = [];
+            searching = false;
+            return;
+        }
+
+        searching = true;
+        try
+        {
+            await Task.Delay(250, token); // wait until typing pauses
+            var found = await Households.SearchIngredientsAsync(term);
+            if (token.IsCancellationRequested) return;
+            var disliked = dislikes.Select(d => d.Id).ToHashSet();
+            results = found.Where(i => !disliked.Contains(i.Id)).ToList();
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Ingredient search failed");
+            searchError = "Couldn't search ingredients. " + FriendlyErrors.For(e);
+        }
+
+        searching = false;
+    }
+
+    private Task AddDislikeAsync(Ingredient ingredient) => SaveAsync(async () =>
+    {
+        await Households.AddDislikeAsync(ingredient.Id);
+        if (dislikes.All(d => d.Id != ingredient.Id))
+        {
+            dislikes = [.. dislikes.Append(ingredient).OrderBy(d => d.Name)];
+        }
+        search = "";
+        results = [];
+    });
+
+    private Task RemoveDislikeAsync(Ingredient ingredient) => SaveAsync(async () =>
+    {
+        await Households.RemoveDislikeAsync(ingredient.Id);
+        dislikes.RemoveAll(d => d.Id == ingredient.Id);
+    });
+
+    private async Task SaveAsync(Func<Task> action)
+    {
+        saving = true;
+        saveError = null;
+        retrySave = action;
+        try
+        {
+            await action();
+            retrySave = null;
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Saving a dislike failed");
+            saveError = "Check your connection. Nothing was lost, so you can try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private Task RetrySaveAsync() => retrySave is null ? Task.CompletedTask : SaveAsync(retrySave);
+
+    // ---- Leave ---------------------------------------------------------------------------
+
+    private async Task LeaveAsync()
+    {
+        leaving = true;
+        leaveError = null;
+        try
+        {
+            await Households.LeaveAsync();
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Leaving the household failed");
+            leaveError = FriendlyErrors.For(e);
+            leaving = false;
+            return;
+        }
+
+        Nav.NavigateTo("/join", forceLoad: true);
+    }
+
+    private static string Initial(string name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" : char.ToUpperInvariant(name.Trim()[0]).ToString();
+
+    public void Dispose()
+    {
+        searchCts?.Cancel();
+        searchCts?.Dispose();
+    }
+}

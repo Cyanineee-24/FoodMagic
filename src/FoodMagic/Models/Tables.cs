@@ -1,0 +1,44 @@
+using Supabase.Postgrest.Attributes;
+using Supabase.Postgrest.Models;
+
+namespace FoodMagic.Models;
+
+// C# records of the tables in supabase/migrations/001_init.sql that Phase 1 uses.
+
+[Table("households")]
+public sealed class Household : BaseModel
+{
+    [PrimaryKey("id", false)] public Guid Id { get; set; }
+    [Column("name")] public string Name { get; set; } = "";
+    [Column("invite_code")] public string InviteCode { get; set; } = "";
+    [Column("created_at")] public DateTimeOffset CreatedAt { get; set; }
+}
+
+[Table("profiles")]
+public sealed class Profile : BaseModel
+{
+    [PrimaryKey("id", true)] public Guid Id { get; set; }
+    [Column("household_id")] public Guid? HouseholdId { get; set; }
+    [Column("name")] public string Name { get; set; } = "";
+    [Column("created_at", ignoreOnInsert: true, ignoreOnUpdate: true)] public DateTimeOffset CreatedAt { get; set; }
+}
+
+[Table("ingredients")]
+public sealed class Ingredient : BaseModel
+{
+    [PrimaryKey("id", false)] public long Id { get; set; }
+    [Column("name")] public string Name { get; set; } = "";
+    [Column("category")] public string Category { get; set; } = "Other";
+    [Column("base_unit")] public string BaseUnit { get; set; } = "g";
+    [Column("spoonacular_id")] public int? SpoonacularId { get; set; }
+    [Column("is_staple")] public bool IsStaple { get; set; }
+    [Column("display_unit")] public string? DisplayUnit { get; set; }
+    [Column("grams_per_display_unit")] public decimal? GramsPerDisplayUnit { get; set; }
+}
+
+[Table("user_dislikes")]
+public sealed class UserDislike : BaseModel
+{
+    [PrimaryKey("user_id", true)] public Guid UserId { get; set; }
+    [PrimaryKey("ingredient_id", true)] public long IngredientId { get; set; }
+}

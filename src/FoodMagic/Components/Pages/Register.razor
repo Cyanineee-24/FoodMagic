@@ -1,0 +1,180 @@
+@page "/register"
+@layout AuthLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject AuthService Auth
+@inject HouseholdService Households
+@inject NavigationManager Nav
+@inject ILogger<Register> Logger
+
+<PageTitle>Create your account · Food Magic</PageTitle>
+
+<AuthPhoto Background="#3E5A30"
+           Caption="market vegetables on banana leaves"
+           Headline="One fridge for the whole household."
+           Text="Everyone sees the same ingredients, grocery tickets and recipes."
+           HeadlineSize="36" CopyMaxWidth="440" Basis="420px" MinHeight="320px" />
+
+<AuthForm MaxWidth="520" Gap="24" Basis="520px">
+    @if (sentTo is not null)
+    {
+        <img src="images/logo.png" alt="Food Magic" width="161" height="56" style="display: block" />
+        <div class="stack-sm">
+            <h1 class="auth-title">Check your email</h1>
+            <p class="secondary" style="margin: 0">
+                We sent a confirmation link to <b>@sentTo</b>. Open it, then log in.
+                We'll finish setting up your household when you do.
+            </p>
+        </div>
+        <ErrorBanner Kind="info" Message="No email after a few minutes? Check your spam folder, or sign up again to resend it." />
+        <a class="btn btn-lg" href="login">Go to log in</a>
+    }
+    else
+    {
+        <div class="stack-sm">
+            <a href="login" class="link-sm">← Back to log in</a>
+            <h1 class="auth-title">Create your account</h1>
+        </div>
+
+        @if (formError is not null)
+        {
+            <ErrorBanner Message="@formError" />
+        }
+
+        <EditForm EditContext="editContext" FormName="register" OnValidSubmit="SignUpAsync" class="stack-form stack-form-lg" novalidate>
+            <DataAnnotationsValidator />
+            <div class="reg-grid">
+                <div class="span-all">
+                    <label class="label" for="name">Name</label>
+                    <InputText class="input" id="name" autocomplete="name" @bind-Value="Model.Name" aria-describedby="name-error" />
+                    <ValidationMessage For="() => Model.Name" id="name-error" />
+                </div>
+                <div>
+                    <label class="label" for="email">Email</label>
+                    <InputText class="input" id="email" type="email" autocomplete="email" @bind-Value="Model.Email" aria-describedby="email-error" />
+                    <ValidationMessage For="() => Model.Email" id="email-error" />
+                </div>
+                <div>
+                    <label class="label" for="pw">Password</label>
+                    <InputText class="input" id="pw" type="password" autocomplete="new-password" @bind-Value="Model.Password" aria-describedby="pw-hint pw-error" />
+                    <div id="pw-hint" class="hint">At least 8 characters</div>
+                    <ValidationMessage For="() => Model.Password" id="pw-error" />
+                </div>
+            </div>
+
+            <fieldset class="hh">
+                <legend>Your household</legend>
+                <InputRadioGroup @bind-Value="Model.Choice" Name="choice">
+                    <div class="opts">
+                        <label class="opt">
+                            <InputRadio Value="HouseholdChoice.Create" id="hh-create" />
+                            <span class="opt-text"><b>Create a new household</b><span>You'll get an invite code to share</span></span>
+                        </label>
+                        <label class="opt">
+                            <InputRadio Value="HouseholdChoice.Join" id="hh-join" />
+                            <span class="opt-text"><b>Join with an invite code</b><span>Ask a family member for theirs</span></span>
+                        </label>
+                    </div>
+                </InputRadioGroup>
+                <div class="if-create">
+                    <label class="label" for="hhn">Household name</label>
+                    <InputText class="input" id="hhn" placeholder="e.g. Santos household" @bind-Value="Model.HouseholdName" aria-describedby="hhn-error" />
+                    <ValidationMessage For="() => Model.HouseholdName" id="hhn-error" />
+                </div>
+                <div class="if-join">
+                    <label class="label" for="code">Invite code</label>
+                    <InputText class="input input-code" id="code" autocomplete="off" placeholder="FM-7K2Q" @bind-Value="Model.InviteCode" aria-describedby="code-error" />
+                    <ValidationMessage For="() => Model.InviteCode" id="code-error" />
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-lg">Create account</button>
+        </EditForm>
+
+        <p class="muted" style="margin: 0; text-align: center; font-size: 15px">
+            Joining family instead? <a href="join" class="link-strong">Enter an invite code</a>
+        </p>
+    }
+</AuthForm>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm] private RegisterForm Model { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "code")] private string? CodeFromLink { get; set; }
+
+    private EditContext editContext = default!;
+    private ValidationMessageStore messages = default!;
+    private string? formError;
+    private string? sentTo;
+
+    protected override void OnInitialized()
+    {
+        if (Model is null) // null on GET; filled from the form on POST
+        {
+            Model = new RegisterForm();
+            if (InviteCode.Normalize(CodeFromLink) is { } code)
+            {
+                Model.Choice = HouseholdChoice.Join;
+                Model.InviteCode = code;
+            }
+        }
+
+        editContext = new EditContext(Model);
+        messages = new ValidationMessageStore(editContext);
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method) && HttpContext.User.Identity?.IsAuthenticated == true)
+        {
+            Nav.NavigateTo("/");
+        }
+    }
+
+    private async Task SignUpAsync()
+    {
+        var model = Model;
+        try
+        {
+            // Check the invite code before creating the account, so a typo shows under the field.
+            if (model.Choice == HouseholdChoice.Join && await Households.PreviewAsync(model.InviteCode!, signedIn: false) is null)
+            {
+                AddError(() => model.InviteCode!, InviteCode.NotFoundError);
+                return;
+            }
+
+            var confirmUrl = Nav.ToAbsoluteUri("login?confirmed=1").ToString();
+            var result = await Auth.SignUpAsync(model, confirmUrl);
+
+            if (result.NeedsEmailConfirmation)
+            {
+                sentTo = model.Email.Trim();
+                return;
+            }
+
+            await AuthCookie.SignInAsync(HttpContext, result.Session!);
+            Nav.NavigateTo(result.HasHousehold ? "/" : JoinHousehold.Url(result.HouseholdError));
+        }
+        catch (Exception e)
+        {
+            var message = FriendlyErrors.For(e);
+            switch (message)
+            {
+                case FriendlyErrors.AlreadyRegistered:
+                    AddError(() => model.Email, message);
+                    break;
+                case FriendlyErrors.WeakPassword:
+                    AddError(() => model.Password, message);
+                    break;
+                default:
+                    Logger.LogWarning(e, "Sign up failed");
+                    formError = message;
+                    break;
+            }
+        }
+    }
+
+    private void AddError(System.Linq.Expressions.Expression<Func<object>> field, string message)
+    {
+        messages.Add(field, message);
+        editContext.NotifyValidationStateChanged();
+    }
+}

@@ -1,0 +1,239 @@
+@page "/join"
+@layout AuthLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject HouseholdService Households
+@inject NavigationManager Nav
+@inject ILogger<JoinHousehold> Logger
+
+<PageTitle>Join a household · Food Magic</PageTitle>
+
+<AuthPhoto Background="#4F5E2E"
+           Caption="a long table at a family lunch"
+           Kicker="Join a household"
+           Headline="One fridge for the whole family."
+           Text="Everyone in a household shares the same fridge, grocery tickets and prices." />
+
+<AuthForm MaxWidth="440" Gap="24">
+    <img src="images/logo.png" alt="Food Magic" width="161" height="56" style="display: block" />
+
+    @if (me?.Household is { } current)
+    {
+        <a href="/" class="link-sm">← Back to the dashboard</a>
+        <div class="stack-sm">
+            <h1 class="auth-title-sm">You're already in a household</h1>
+            <p class="muted" style="margin: 0">
+                You're a member of <b class="secondary">@current.Name</b>. To join a different one, leave it from the Household page first.
+            </p>
+        </div>
+        <a class="btn btn-lg" href="household">Go to Household</a>
+    }
+    else
+    {
+        <a href="@(signedIn ? "household" : "register")" class="link-sm">← Back</a>
+        <div class="stack-sm">
+            <h1 class="auth-title-sm">Enter your invite code</h1>
+            <p class="muted" style="margin: 0">Find it on the Household page of anyone already in the family.</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <ErrorBanner Kind="warn" Message="@Error" />
+        }
+
+        <EditForm EditContext="checkContext" FormName="check" OnValidSubmit="CheckAsync" class="stack-form" novalidate>
+            <DataAnnotationsValidator />
+            <div>
+                <label class="label" for="code">Invite code</label>
+                <InputText class="input input-code" id="code" autocomplete="off" placeholder="FM-7K2Q" @bind-Value="CheckModel.InviteCode" aria-describedby="code-error" />
+                <ValidationMessage For="() => CheckModel.InviteCode" id="code-error" />
+            </div>
+            @if (preview is null)
+            {
+                <button type="submit" class="btn btn-lg">Find household</button>
+            }
+        </EditForm>
+
+        @if (preview is not null && previewCode is not null)
+        {
+            <div class="card found" role="status">
+                <span class="found-ic">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+                </span>
+                <div>
+                    <b>@preview.Name</b>
+                    <div class="muted" style="font-size: 14px">@preview.Members @(preview.Members == 1 ? "member" : "members")</div>
+                </div>
+            </div>
+
+            @if (signedIn)
+            {
+                <EditForm Model="JoinModel" FormName="join" OnSubmit="JoinAsync">
+                    <InputText type="hidden" @bind-Value="JoinModel.InviteCode" />
+                    <button type="submit" class="btn btn-lg btn-block">Join @preview.Name</button>
+                </EditForm>
+            }
+            else
+            {
+                <a class="btn btn-lg" href="@($"register?code={Uri.EscapeDataString(previewCode)}")">Join @preview.Name</a>
+                <p class="muted" style="margin: -8px 0 0; font-size: 14px">
+                    You'll create your account next. Have one already? <a href="login" class="link-strong">Log in</a> first.
+                </p>
+            }
+        }
+
+        @if (formError is not null)
+        {
+            <ErrorBanner Message="@formError" />
+        }
+
+        <p class="muted" style="margin: 0; font-size: 14px">You can only be in one household. To switch later, leave from the Household page.</p>
+
+        @if (signedIn)
+        {
+            <hr class="rule" />
+            <section class="stack-form">
+                <h2 class="h-sm">Or start a new household</h2>
+                <EditForm EditContext="createContext" FormName="create" OnValidSubmit="CreateAsync" class="stack-form" novalidate>
+                    <DataAnnotationsValidator />
+                    <div>
+                        <label class="label" for="hhn">Household name</label>
+                        <InputText class="input" id="hhn" placeholder="e.g. Santos household" @bind-Value="CreateModel.Name" aria-describedby="hhn-error" />
+                        <ValidationMessage For="() => CreateModel.Name" id="hhn-error" />
+                    </div>
+                    <button type="submit" class="btn2">Create household</button>
+                </EditForm>
+            </section>
+            <form method="post" action="logout" class="signed-in muted">
+                <AntiforgeryToken />
+                Signed in as @email.
+                <button type="submit" class="link-button">Log out</button>
+            </form>
+        }
+    }
+</AuthForm>
+
+@code {
+    /// <summary>Link to this page, optionally with a message explaining why the user landed here.</summary>
+    public static string Url(string? error = null) =>
+        string.IsNullOrEmpty(error) ? "/join" : $"/join?error={Uri.EscapeDataString(error)}";
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
+
+    [SupplyParameterFromForm(FormName = "check")] private JoinForm CheckModel { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "join")] private JoinForm JoinModel { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "create")] private CreateHouseholdForm CreateModel { get; set; } = default!;
+
+    private EditContext checkContext = default!;
+    private ValidationMessageStore checkMessages = default!;
+    private EditContext createContext = default!;
+
+    private bool signedIn;
+    private string? email;
+    private Me? me;
+    private HouseholdPreview? preview;
+    private string? previewCode;
+    private string? formError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CheckModel ??= new JoinForm();
+        JoinModel ??= new JoinForm();
+        CreateModel ??= new CreateHouseholdForm();
+        checkContext = new EditContext(CheckModel);
+        checkMessages = new ValidationMessageStore(checkContext);
+        createContext = new EditContext(CreateModel);
+
+        signedIn = HttpContext.User.Identity?.IsAuthenticated == true;
+        if (!signedIn) return;
+
+        try
+        {
+            me = await Households.GetMeAsync();
+            email = me.Email;
+
+            // A "join" POST is a new request: look the code up again so the join form exists to receive it.
+            if (me.Household is null && InviteCode.Normalize(JoinModel.InviteCode) is { } code)
+            {
+                preview = await Households.PreviewAsync(code, signedIn);
+                previewCode = preview is null ? null : code;
+                CheckModel.InviteCode ??= code;
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the profile on the Join page");
+            formError = FriendlyErrors.For(e);
+        }
+    }
+
+    private async Task CheckAsync()
+    {
+        try
+        {
+            var code = InviteCode.Normalize(CheckModel.InviteCode)!;
+            preview = await Households.PreviewAsync(code, signedIn);
+            if (preview is null)
+            {
+                checkMessages.Add(() => CheckModel.InviteCode!, InviteCode.NotFoundError);
+                checkContext.NotifyValidationStateChanged();
+                return;
+            }
+
+            previewCode = code;
+            CheckModel.InviteCode = code;
+            JoinModel.InviteCode = code;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Invite code lookup failed");
+            formError = FriendlyErrors.For(e);
+        }
+    }
+
+    private async Task JoinAsync()
+    {
+        if (!signedIn || me?.Household is not null) return;
+        try
+        {
+            await Households.JoinAsync(JoinModel.InviteCode ?? "");
+        }
+        catch (Exception e)
+        {
+            var message = FriendlyErrors.For(e);
+            if (message == InviteCode.NotFoundError || e is ArgumentException)
+            {
+                CheckModel.InviteCode = JoinModel.InviteCode;
+                preview = null;
+                checkMessages.Add(() => CheckModel.InviteCode!, InviteCode.NotFoundError);
+                checkContext.NotifyValidationStateChanged();
+            }
+            else
+            {
+                Logger.LogWarning(e, "Join household failed");
+                formError = message;
+            }
+            return;
+        }
+
+        Nav.NavigateTo("/");
+    }
+
+    private async Task CreateAsync()
+    {
+        if (!signedIn || me?.Household is not null) return;
+        try
+        {
+            await Households.CreateAsync(CreateModel.Name);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Create household failed");
+            formError = FriendlyErrors.For(e);
+            return;
+        }
+
+        Nav.NavigateTo("/household");
+    }
+}
