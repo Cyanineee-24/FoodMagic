@@ -14,6 +14,9 @@ builder.Services.AddSingleton<SupabaseFactory>();
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<HouseholdService>();
+builder.Services.AddScoped<FridgeService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IngredientCatalog>(); // shared ingredient list, cached for 10 minutes
 
 // Auth: the Supabase session lives in an encrypted, HttpOnly cookie. See SessionRefresher.
 builder.Services.AddCascadingAuthenticationState();

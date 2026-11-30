@@ -1,0 +1,22 @@
+@* "Nothing here yet" card from mockups/EmptyStates.dc.html: icon, title, a line of help, then actions. *@
+<section class="card empty" aria-labelledby="@titleId">
+    @if (!string.IsNullOrEmpty(Image))
+    {
+        <img src="@Image" alt="" width="64" height="64" style="display: block; flex: none" />
+    }
+    <h2 id="@titleId" class="h-sm">@Title</h2>
+    <p class="secondary" style="margin: 0">@Text</p>
+    @if (ChildContent is not null)
+    {
+        <div class="empty-actions">@ChildContent</div>
+    }
+</section>
+
+@code {
+    [Parameter] public string? Image { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private readonly string titleId = $"empty-{Guid.NewGuid():N}"[..14];
+}

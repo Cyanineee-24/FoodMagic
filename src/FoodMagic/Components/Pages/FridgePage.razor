@@ -1,0 +1,349 @@
+@page "/fridge"
+@inject FridgeService Fridge
+@inject HouseholdService Households
+@inject ILogger<FridgePage> Logger
+
+<PageTitle>Fridge · Food Magic</PageTitle>
+
+<div class="stack-24">
+    <div class="page-head">
+        <div class="title-row">
+            <img src="images/icon-fridge.png" alt="" width="72" height="72" style="display: block; flex: none" />
+            <div>
+                <div class="kicker">@me?.Household?.Name</div>
+                <h1 class="page-title">Fridge</h1>
+                @if (rows.Count > 0)
+                {
+                    <p class="muted" style="margin: 0">@FridgeView.Summary(rows, DateTimeOffset.UtcNow)</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="cols">
+        <section class="list" aria-label="What's in the fridge">
+            @if (loading)
+            {
+                <div class="card"><LoadingSkeleton Lines="4" Blocks="0" Label="Loading your fridge" /></div>
+            }
+            else if (loadError is not null)
+            {
+                <div class="card stack-12">
+                    <ErrorBanner Title="Couldn't load your fridge." Message="@loadError" OnRetry="LoadAsync" />
+                </div>
+            }
+            else if (rows.Count == 0)
+            {
+                <EmptyState Image="images/icon-fridge.png" Title="Your fridge is empty"
+                            Text="Add what you have so Food Magic can suggest dishes and work out what to buy.">
+                    <button type="button" class="btn" @onclick="FocusAddAsync">Add ingredients</button>
+                </EmptyState>
+            }
+            else
+            {
+                <div class="toolbar">
+                    <div class="chips" role="group" aria-label="Filter by category">
+                        <button class="chip @(category is null ? "on" : null)" type="button" aria-pressed="@(category is null ? "true" : "false")"
+                                @onclick="() => SetCategory(null)">All @rows.Count</button>
+                        @foreach (var c in FridgeView.CategoryCounts(rows))
+                        {
+                            var on = category == c.Category;
+                            <button class="chip @(on ? "on" : null)" type="button" aria-pressed="@(on ? "true" : "false")"
+                                    @onclick="() => SetCategory(c.Category)">@c.Category @c.Count</button>
+                        }
+                    </div>
+                    <div class="find">
+                        <label class="label" for="find">Search your fridge</label>
+                        <input class="input" id="find" type="search" autocomplete="off" placeholder="e.g. garlic"
+                               @bind="search" @bind:event="oninput" />
+                    </div>
+                </div>
+
+                @if (status is not null)
+                {
+                    <ErrorBanner Kind="ok" Message="@status" />
+                }
+
+                <div class="table-card">
+                    @if (visible.Count == 0)
+                    {
+                        <div class="no-match">
+                            <p style="margin: 0"><b>No matches for “@search.Trim()”</b>@(category is null ? "" : $" in {category}").</p>
+                            <button type="button" class="btn2 btn2-sm" @onclick="ClearFilters">Show everything</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <table>
+                            <caption class="sr-only">Ingredients in the fridge</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Ingredient</th>
+                                    <th scope="col" class="col-category">Category</th>
+                                    <th scope="col" class="num">Amount</th>
+                                    <th scope="col">Updated</th>
+                                    <th scope="col"><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Shown)
+                                {
+                                    <tr class="@(row.Quantity == 0 ? "out" : null)">
+                                        <td><b>@row.Name</b>@if (row.IsStaple)
+                                            {
+                                                <span class="tag">Staple</span>
+                                            }@if (row.Quantity == 0)
+                                            {
+                                                <span class="tag tag-out">Ran out</span>
+                                            }</td>
+                                        <td class="col-category">@row.Category</td>
+                                        <td class="num"><b>@UnitService.Format(row.Quantity, row.Ingredient)</b></td>
+                                        <td class="muted">@FridgeView.UpdatedLabel(row.UpdatedAt, DateTimeOffset.UtcNow)</td>
+                                        <td class="num">
+                                            <button class="ib" type="button" aria-label="Edit @row.Name.ToLowerInvariant()" @onclick="() => editing = row">
+                                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (Shown.Count < visible.Count)
+                        {
+                            <div class="more">
+                                <button type="button" class="link-button" @onclick="() => showAll = true">Show all @visible.Count</button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </section>
+
+        <aside class="card add stack-16" aria-labelledby="add-title">
+            <h2 id="add-title" class="h-sm">Add ingredient</h2>
+
+            <div>
+                <label class="label" for="q">Ingredient</label>
+                <input @ref="addInput" class="input @(selected is not null ? "picked" : null)" id="q" type="search" autocomplete="off"
+                       placeholder="Search, e.g. kangkong" aria-describedby="q-help"
+                       @bind="addSearch" @bind:event="oninput" @bind:after="OnAddSearchChanged" disabled="@(catalog is null)" />
+                @if (addSearch.Trim().Length > 0)
+                {
+                    @if (addResults.Count == 0)
+                    {
+                        <p class="muted results-note">No ingredient called “@addSearch.Trim()”. Try another name, like “pechay” or “bok choy”.</p>
+                    }
+                    else
+                    {
+                        <ul class="results" aria-label="Matching ingredients">
+                            @foreach (var r in addResults)
+                            {
+                                var on = selected?.Id == r.Id;
+                                <li>
+                                    <button type="button" class="res @(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => Pick(r)">
+                                        <span class="res-name">@r.Name</span>
+                                        <span class="res-unit">@UnitService.UnitWord(r.BaseUnit)</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+                <p id="q-help" class="sr-only">Type to search, then choose an ingredient from the list.</p>
+                @if (pickError is not null)
+                {
+                    <p class="field-error">@pickError</p>
+                }
+            </div>
+
+            @if (selected is not null && rows.FirstOrDefault(r => r.IngredientId == selected.Id) is { } existing)
+            {
+                <p class="already">Already in your fridge: <b>@UnitService.Format(existing.Quantity, existing.Ingredient)</b>. This adds to it.</p>
+            }
+
+            <div class="amount-grid">
+                <div>
+                    <label class="label" for="amt">Amount</label>
+                    <input class="input" id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 250"
+                           @bind="amountText" @bind:event="oninput" @bind:after="() => amountError = null" aria-describedby="amt-error" aria-invalid="@(amountError is null ? null : "true")" />
+                </div>
+                <div>
+                    <label class="label" for="unit">Unit</label>
+                    <input class="input unit-box" id="unit" type="text" readonly value="@(selected is null ? "—" : UnitService.UnitLabel(selected.BaseUnit))" />
+                </div>
+            </div>
+            @if (amountError is not null)
+            {
+                <p id="amt-error" class="field-error" style="margin-top: -8px">@amountError</p>
+            }
+
+            <label class="staple">
+                <input type="checkbox" @bind="addStaple" />
+                <span><b>Pantry staple</b><br /><span class="muted" style="font-size: 14px">Always assumed at home, never put on a shopping list</span></span>
+            </label>
+
+            <button type="button" class="btn" @onclick="AddAsync" disabled="@adding">@(adding ? "Adding…" : "Add to fridge")</button>
+
+            @if (addError is not null)
+            {
+                <ErrorBanner Title="Couldn't add it." Message="@addError" />
+            }
+            <p class="muted" style="margin: 0; font-size: 14px">Can't find it? Many ingredients have a Filipino and an English name, like “Sitaw (string beans)”. Try the other one.</p>
+        </aside>
+    </div>
+</div>
+
+<EditIngredientDialog Row="editing" OnClose="() => editing = null" OnChanged="OnEditedAsync" />
+
+@code {
+    private const int FirstPage = 8;
+
+    private Me? me;
+    private List<FridgeRow> rows = [];
+    private IReadOnlyList<Ingredient>? catalog;
+    private bool loading = true;
+    private string? loadError;
+    private string? status;
+
+    private string? category;
+    private string search = "";
+    private bool showAll;
+
+    private ElementReference addInput;
+    private string addSearch = "";
+    private IReadOnlyList<Ingredient> addResults = [];
+    private Ingredient? selected;
+    private string amountText = "";
+    private bool addStaple;
+    private bool adding;
+    private string? pickError;
+    private string? amountError;
+    private string? addError;
+
+    private FridgeRow? editing;
+
+    private IReadOnlyList<FridgeRow> visible => FridgeView.Filter(rows, category, search);
+
+    // The first few rows, until "Show all" is pressed or the list is being filtered.
+    private IReadOnlyList<FridgeRow> Shown =>
+        showAll || category is not null || search.Trim().Length > 0 ? visible : visible.Take(FirstPage).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        me = await Households.GetMeAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = rows.Count == 0;
+        loadError = null;
+        try
+        {
+            var catalogTask = Fridge.GetIngredientsAsync();
+            rows = [.. await Fridge.GetItemsAsync()];
+            catalog = await catalogTask;
+        }
+        catch (SessionExpiredException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not load the fridge");
+            loadError = FriendlyErrors.For(e);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SetCategory(string? c)
+    {
+        category = c;
+        showAll = false;
+    }
+
+    private void ClearFilters()
+    {
+        category = null;
+        search = "";
+    }
+
+    // ---- Add ---------------------------------------------------------------------------
+
+    private void OnAddSearchChanged()
+    {
+        pickError = null;
+        addResults = catalog is null ? [] : IngredientCatalog.Search(catalog, addSearch);
+        if (selected is not null && !string.Equals(addSearch.Trim(), selected.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            selected = null;
+        }
+    }
+
+    private void Pick(Ingredient ingredient)
+    {
+        selected = ingredient;
+        addSearch = ingredient.Name;
+        addResults = catalog is null ? [ingredient] : IngredientCatalog.Search(catalog, ingredient.Name);
+        pickError = null;
+        var existing = rows.FirstOrDefault(r => r.IngredientId == ingredient.Id);
+        addStaple = existing?.IsStaple ?? ingredient.IsStaple;
+    }
+
+    private async Task FocusAddAsync() => await addInput.FocusAsync();
+
+    private async Task AddAsync()
+    {
+        pickError = selected is null ? "Choose an ingredient from the list." : null;
+        var amount = UnitService.ParseAmount(amountText);
+        amountError = amount is null || amount <= 0 ? "Enter an amount above 0, like 250."
+            : amount > 1_000_000 ? "That's more than a fridge can hold. Check the amount."
+            : null;
+        if (pickError is not null || amountError is not null) return;
+
+        adding = true;
+        addError = null;
+        status = null;
+        try
+        {
+            var ingredient = selected!;
+            var total = await Fridge.AddAsync(ingredient, amount!.Value, addStaple);
+            status = $"Added {UnitService.Format(amount.Value, ingredient)} {ingredient.Name.ToLowerInvariant()}. "
+                + $"You now have {UnitService.Format(total, ingredient)}.";
+            selected = null;
+            addSearch = "";
+            addResults = [];
+            amountText = "";
+            addStaple = false;
+            category = null;
+            search = "";
+            await LoadAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Adding to the fridge failed");
+            addError = FriendlyErrors.For(e) == FriendlyErrors.Generic
+                ? "Check your connection. Nothing was lost, so you can try again."
+                : FriendlyErrors.For(e);
+        }
+        finally
+        {
+            adding = false;
+        }
+    }
+
+    // ---- Edit --------------------------------------------------------------------------
+
+    private async Task OnEditedAsync(string message)
+    {
+        editing = null;
+        status = message;
+        await LoadAsync();
+    }
+}

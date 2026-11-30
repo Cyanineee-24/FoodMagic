@@ -42,3 +42,14 @@ public sealed class UserDislike : BaseModel
     [PrimaryKey("user_id", true)] public Guid UserId { get; set; }
     [PrimaryKey("ingredient_id", true)] public long IngredientId { get; set; }
 }
+
+[Table("fridge_items")]
+public sealed class FridgeItem : BaseModel
+{
+    [PrimaryKey("household_id", true)] public Guid HouseholdId { get; set; }
+    [PrimaryKey("ingredient_id", true)] public long IngredientId { get; set; }
+    [Column("quantity")] public decimal Quantity { get; set; }
+    [Column("is_staple")] public bool? IsStaple { get; set; }
+    [Column("updated_by")] public Guid? UpdatedBy { get; set; }
+    [Column("updated_at")] public DateTimeOffset UpdatedAt { get; set; }
+}

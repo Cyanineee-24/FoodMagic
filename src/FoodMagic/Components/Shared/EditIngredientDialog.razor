@@ -1,0 +1,181 @@
+@* Edit a fridge line (mockups/EditIngredient.dc.html): amount with −/+, staple toggle, remove. *@
+@inject FridgeService Fridge
+@inject ILogger<EditIngredientDialog> Logger
+
+@if (Row is not null)
+{
+    <div class="dlg-backdrop" @onclick="CloseAsync"></div>
+    <div class="dlg dlg-sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title" @onkeydown="OnKey">
+        <div class="sheet-head">
+            <div>
+                <h2 id="edit-title" class="sheet-title">Edit @LowerFirst(Row.Name)</h2>
+                <p class="muted" style="margin: 4px 0 0">@Row.Category · last updated@(Row.UpdatedByName is { } n ? $" by {FirstName(n)}" : "") @FridgeView.UpdatedLabel(Row.UpdatedAt, DateTimeOffset.UtcNow).ToLowerInvariant()</p>
+            </div>
+            <button type="button" class="close" aria-label="Close" @onclick="CloseAsync" disabled="@busy">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        </div>
+
+        <div>
+            <label class="label" for="edit-amt">Amount in fridge</label>
+            <div class="amount-row">
+                <button class="btn2 step" type="button" aria-label="Decrease by @UnitService.StepLabel(Row.Ingredient)" @onclick="() => Step(-1)" disabled="@busy">−</button>
+                <input @ref="amountInput" class="input amount" id="edit-amt" type="text" inputmode="decimal" autocomplete="off"
+                       @bind="amountText" @bind:event="oninput" aria-describedby="edit-amt-hint edit-amt-error" aria-invalid="@(amountError is null ? null : "true")" />
+                <span class="unit">@Row.Ingredient.BaseUnit</span>
+                <button class="btn2 step" type="button" aria-label="Increase by @UnitService.StepLabel(Row.Ingredient)" @onclick="() => Step(1)" disabled="@busy">+</button>
+            </div>
+            <div id="edit-amt-hint" class="hint">Tracked in @UnitService.UnitWord(Row.Ingredient.BaseUnit). Set to 0 if you ran out.</div>
+            @if (amountError is not null)
+            {
+                <p id="edit-amt-error" class="field-error">@amountError</p>
+            }
+        </div>
+
+        <label class="staple-box">
+            <input type="checkbox" @bind="staple" disabled="@busy" />
+            <span>
+                <b>Treat as a pantry staple</b>
+                <span class="muted" style="display: block; font-size: 14px">Staples are assumed on hand. They're left off grocery lists and not deducted when you cook.</span>
+            </span>
+        </label>
+
+        @if (error is not null)
+        {
+            <ErrorBanner Title="Couldn't save your changes." Message="@error" />
+        }
+
+        @if (confirmRemove)
+        {
+            <div class="confirm-remove" role="alert">
+                <span>Remove <b>@LowerFirst(Row.Name)</b> from the fridge?</span>
+                <div class="actions">
+                    <button type="button" class="btn2" @onclick="() => confirmRemove = false" disabled="@busy">Keep it</button>
+                    <button type="button" class="btn btn-danger" @onclick="RemoveAsync" disabled="@busy">@(busy ? "Removing…" : "Remove")</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="sheet-foot">
+                <button type="button" class="link-button danger" @onclick="() => confirmRemove = true" disabled="@busy">Remove from fridge</button>
+                <div class="actions">
+                    <button type="button" class="btn2" @onclick="CloseAsync" disabled="@busy">Cancel</button>
+                    <button type="button" class="btn" @onclick="SaveAsync" disabled="@busy">@(busy ? "Saving…" : "Save")</button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The line being edited; null hides the dialog.</summary>
+    [Parameter] public FridgeRow? Row { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Called after a save or remove, so the page can reload.</summary>
+    [Parameter] public EventCallback<string> OnChanged { get; set; }
+
+    private ElementReference amountInput;
+    private long? openFor;
+    private string amountText = "";
+    private bool staple;
+    private bool busy;
+    private bool confirmRemove;
+    private string? amountError;
+    private string? error;
+    private bool focusPending;
+
+    protected override void OnParametersSet()
+    {
+        if (Row is null)
+        {
+            openFor = null;
+            return;
+        }
+
+        if (openFor != Row.IngredientId)
+        {
+            openFor = Row.IngredientId;
+            amountText = UnitService.Number(Row.Quantity);
+            staple = Row.IsStaple;
+            busy = false;
+            confirmRemove = false;
+            amountError = null;
+            error = null;
+            focusPending = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusPending && Row is not null)
+        {
+            focusPending = false;
+            await amountInput.FocusAsync();
+        }
+    }
+
+    private void Step(int direction)
+    {
+        var current = UnitService.ParseAmount(amountText) ?? Row!.Quantity;
+        var next = Math.Max(0, current + direction * UnitService.StepFor(Row!.Ingredient));
+        amountText = UnitService.Number(next);
+        amountError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        var amount = UnitService.ParseAmount(amountText);
+        if (amount is null || amount < 0)
+        {
+            amountError = "Enter an amount of 0 or more, like 250.";
+            return;
+        }
+
+        amountError = null;
+        await RunAsync(async () =>
+        {
+            await Fridge.UpdateAsync(Row!.Ingredient, amount.Value, staple);
+            return $"Saved {LowerFirst(Row.Name)}: {UnitService.Format(amount.Value, Row.Ingredient)}.";
+        });
+    }
+
+    private Task RemoveAsync() => RunAsync(async () =>
+    {
+        await Fridge.RemoveAsync(Row!.IngredientId);
+        return $"Removed {LowerFirst(Row.Name)} from the fridge.";
+    });
+
+    private async Task RunAsync(Func<Task<string>> action)
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            var message = await action();
+            openFor = null;
+            await OnChanged.InvokeAsync(message);
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Saving a fridge item failed");
+            error = "Check your connection. Nothing was lost, so you can try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private Task CloseAsync() => busy ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    private static string LowerFirst(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
+
+    private static string FirstName(string name) =>
+        name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
+}

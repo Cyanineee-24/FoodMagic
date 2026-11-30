@@ -131,6 +131,7 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
 }
 
 .stack-28 { display: flex; flex-direction: column; gap: 28px; }
+.stack-24 { display: flex; flex-direction: column; gap: 24px; }
 .stack-18 { display: flex; flex-direction: column; gap: 18px; }
 .stack-16 { display: flex; flex-direction: column; gap: 16px; }
 .stack-12 { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
@@ -201,6 +202,8 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
 
 /* Tables sit in a horizontally scrollable card so the page never scrolls sideways. */
 .table-card {
+    /* relative: keeps screen-reader-only labels (position: absolute) inside the scroll area */
+    position: relative;
     background: var(--white);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
@@ -454,6 +457,21 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     50% {
         opacity: 0.55;
     }
+}
+
+/* ---------- Empty state (mockups/EmptyStates.dc.html) ---------- */
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 /* ---------- Chips ---------- */
