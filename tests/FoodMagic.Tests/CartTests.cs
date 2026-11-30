@@ -122,4 +122,12 @@ public class DashboardTextTests
         Assert.Equal("55 min · Serves 4 · Easy", DashboardText.RecipeFacts(adobo));
         Assert.Equal("Serves 2", DashboardText.RecipeFacts(adobo with { PrepMinutes = null, CookMinutes = null, Servings = 2, Difficulty = null }));
     }
+
+    [Fact]
+    public void Card_facts_show_the_people_being_cooked_for()
+    {
+        var pancit = new RecipeDetail { Key = new RecipeKey(RecipeSource.Own, 5), Name = "Pancit canton", PrepMinutes = 20, CookMinutes = 25, Servings = 6, Difficulty = "Medium" };
+        Assert.Equal(["Prep 20 min", "Cook 25 min", "Serves 4", "Medium"], RecipeLook.Facts(pancit, 4));
+        Assert.Contains("Serves 6", RecipeLook.Facts(pancit));
+    }
 }

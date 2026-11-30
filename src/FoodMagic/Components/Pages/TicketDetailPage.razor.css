@@ -85,6 +85,12 @@
     border-top: 1px solid var(--border-row);
 }
 
+.dish a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
 .dish:first-child {
     border-top: 0;
 }

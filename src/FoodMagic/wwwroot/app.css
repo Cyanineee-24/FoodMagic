@@ -182,6 +182,10 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
 }
 
 .link-sm {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;          /* tap target, even though the text is small */
+    align-self: flex-start;
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;
@@ -564,11 +568,13 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
 }
 
 .chip-x {
-    width: 32px;
-    height: 32px;
-    border-radius: 16px;
+    /* 44px tap target; the visible circle is the 32px ::before */
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin: -1px -7px -1px -6px;
     border: 0;
-    background: #F2E9D9;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -577,9 +583,24 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     cursor: pointer;
 }
 
+.chip-x::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 16px;
+    background: #F2E9D9;
+}
+
+.chip-x svg {
+    position: relative;
+}
+
 .chip-x:hover {
-    background: var(--clay-soft);
     color: var(--clay-text);
+}
+
+.chip-x:hover::before {
+    background: var(--clay-soft);
 }
 
 /* ---------- Dialog ---------- */

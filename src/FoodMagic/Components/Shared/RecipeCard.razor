@@ -22,7 +22,7 @@
             <span class="miss">@RecipeMath.MissingText(Check)</span>
         }
         <ul class="meta">
-            @foreach (var fact in RecipeLook.Facts(Recipe))
+            @foreach (var fact in RecipeLook.Facts(Recipe, Check.People))
             {
                 <li>@fact</li>
             }

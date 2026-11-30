@@ -160,4 +160,19 @@ fieldset {
     .grid {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    /* Phones: food types sit side by side so the filters don't fill the first screen. */
+    fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 18px;
+    }
+
+    fieldset legend {
+        width: 100%;
+    }
+
+    .filters {
+        gap: 14px;
+    }
 }

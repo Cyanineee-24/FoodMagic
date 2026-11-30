@@ -19,14 +19,17 @@ public static class RecipeLook
     public static string MealLabel(string mealType) =>
         mealType.Length == 0 ? mealType : char.ToUpperInvariant(mealType[0]) + mealType[1..];
 
-    /// <summary>The four facts on a card: Prep, Cook, Serves, Difficulty (or Ready in / ingredient count for Spoonacular).</summary>
-    public static IReadOnlyList<string> Facts(RecipeDetail r)
+    /// <summary>
+    /// The four facts on a card: Prep, Cook, Serves, Difficulty (or Ready in / ingredient count for Spoonacular).
+    /// Pass people when the card's amounts are scaled, so "Serves" matches.
+    /// </summary>
+    public static IReadOnlyList<string> Facts(RecipeDetail r, int? people = null)
     {
         var facts = new List<string>();
         if (r.PrepMinutes is { } prep) facts.Add($"Prep {prep} min");
         if (r.CookMinutes is { } cook) facts.Add($"Cook {cook} min");
         if (r.PrepMinutes is null && r.CookMinutes is null && r.ReadyInMinutes is { } ready) facts.Add($"Ready in {ready} min");
-        facts.Add($"Serves {r.Servings}");
+        facts.Add($"Serves {people ?? r.Servings}");
         if (!string.IsNullOrEmpty(r.Difficulty)) facts.Add(r.Difficulty);
         else facts.Add($"{r.Lines.Count} ingredients");
         return facts;

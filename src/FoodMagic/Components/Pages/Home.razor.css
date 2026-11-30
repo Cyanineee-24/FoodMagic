@@ -185,6 +185,9 @@
 }
 
 .ticket-name {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-size: 17px;
     font-weight: 700;
     color: var(--text);
