@@ -307,3 +307,29 @@ tr.out td b {
         padding-right: 4px;
     }
 }
+
+/* ---- Interaction ---- */
+.chip {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.chip:hover:not(.on) {
+    background: var(--cream);
+    border-color: var(--text-muted);
+}
+
+.chip.on:hover {
+    background: #3E2C20;
+}
+
+.chip:active {
+    transform: scale(0.97);
+}
+
+.res, .ib, .cart-banner {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.cart-banner:active, .ib:active {
+    transform: scale(0.98);
+}

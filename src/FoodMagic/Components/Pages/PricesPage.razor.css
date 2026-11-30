@@ -157,3 +157,46 @@ tr.editing {
         flex-basis: 100%;
     }
 }
+
+/* ---- Interaction ---- */
+.chip {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.chip:hover:not(.on) {
+    background: var(--cream);
+    border-color: var(--text-muted);
+}
+
+.chip.on:hover {
+    background: #3E2C20;
+}
+
+.chip:active {
+    transform: scale(0.97);
+}
+
+.lk {
+    border-radius: 8px;
+}
+
+.lk:hover {
+    background: var(--green-soft);
+    text-decoration: none;
+}
+
+.danger-lk:hover {
+    background: var(--clay-soft);
+}
+
+.muted-lk:hover {
+    background: var(--border-row);
+}
+
+tbody tr {
+    transition: background-color 0.15s ease-out;
+}
+
+tbody tr:not(.editing):hover {
+    background: #FDFBF6;
+}

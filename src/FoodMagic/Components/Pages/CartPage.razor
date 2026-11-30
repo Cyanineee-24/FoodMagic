@@ -75,7 +75,7 @@
                             var choice = Choice(item);
                             var pending = item.Status == "pending";
                             var error = errors.GetValueOrDefault(item.Id);
-                            <tr class="@(pending ? null : "done")">
+                            <tr class="@RowClass(item, choice)">
                                 <td>
                                     <b>@name</b>
                                     @if (pending && choice.Status == "bought" && ingredient is not null
@@ -117,10 +117,16 @@
                                     @if (pending)
                                     {
                                         <div class="seg" role="group" aria-label="@($"Did you buy {name.ToLowerInvariant()}?")">
-                                            <button class="sb @(choice.Status == "bought" ? "yes" : null)" type="button" aria-pressed="@(choice.Status == "bought" ? "true" : "false")"
-                                                    @onclick="() => Toggle(item, Bought)">Bought</button>
-                                            <button class="sb @(choice.Status == "not_bought" ? "no" : null)" type="button" aria-pressed="@(choice.Status == "not_bought" ? "true" : "false")"
-                                                    @onclick="() => Toggle(item, NotBought)">Not bought</button>
+                                            <button class="sb sb-yes @(choice.Status == Bought ? "on" : null)" type="button" aria-pressed="@(choice.Status == Bought ? "true" : "false")"
+                                                    @onclick="() => Toggle(item, Bought)">
+                                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+                                                Bought
+                                            </button>
+                                            <button class="sb sb-no @(choice.Status == NotBought ? "on" : null)" type="button" aria-pressed="@(choice.Status == NotBought ? "true" : "false")"
+                                                    @onclick="() => Toggle(item, NotBought)">
+                                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                                                Not bought
+                                            </button>
                                         </div>
                                     }
                                     else if (item.Status == "bought")
@@ -229,6 +235,13 @@
 
     private const string Bought = "bought";
     private const string NotBought = "not_bought";
+
+    // Rows tint once decided, so it's easy to see what's left: green for bought, clay for not bought.
+    private static string? RowClass(GroceryTicketItem item, CartChoice choice) =>
+        item.Status != "pending" ? "done"
+        : choice.Status == Bought ? "chose-yes"
+        : choice.Status == NotBought ? "chose-no"
+        : null;
 
     // Pressing the selected button again clears it (undecided).
     private void Toggle(GroceryTicketItem item, string value)

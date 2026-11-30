@@ -238,3 +238,20 @@
         display: none;
     }
 }
+
+/* ---- Interaction ---- */
+.ib, .res, .drop {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.ib:hover:not(:disabled) {
+    background: var(--clay-soft);
+}
+
+.ib:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.drop:hover {
+    background: #F6F9F1;
+}

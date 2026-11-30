@@ -94,3 +94,34 @@ td {
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+/* ---- Interaction ---- */
+.tb {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.tb:hover:not(.on) {
+    background: rgba(255, 255, 255, 0.6);
+    color: var(--text);
+}
+
+.tb:active {
+    transform: scale(0.97);
+}
+
+.ticket {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.ticket:hover {
+    border-color: var(--green-line);
+    box-shadow: 0 6px 16px rgba(43, 29, 20, 0.07);
+}
+
+tbody tr {
+    transition: background-color 0.15s ease-out;
+}
+
+tbody tr:hover {
+    background: #FDFBF6;
+}

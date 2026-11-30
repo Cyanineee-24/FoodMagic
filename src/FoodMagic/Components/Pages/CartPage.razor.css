@@ -88,6 +88,14 @@ td .field-error {
     font-variant-numeric: tabular-nums;
 }
 
+.amt:hover:not(:disabled) {
+    border-color: var(--text-muted);
+}
+
+.amt:focus {
+    border-color: var(--green);
+}
+
 .amt:disabled {
     background: var(--border-row);
     color: var(--text-muted);
@@ -97,35 +105,117 @@ td .field-error {
     border: 2px solid var(--orange);
 }
 
+/* ---- Bought / Not bought: two separate buttons, each with its own colour ---- */
+
 .seg {
     display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--border-row);
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .sb {
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 9px;
-    border: 0;
-    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: 1.5px solid;
+    background: var(--white);
     font-size: 14px;
     font-weight: 700;
-    color: var(--text-2);
-    cursor: pointer;
     white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out,
+        box-shadow 0.2s ease-out, transform 0.1s ease-out;
 }
 
-.sb.yes {
+.sb svg {
+    opacity: 0.55;
+    transition: opacity 0.15s ease-out;
+}
+
+.sb:hover svg,
+.sb.on svg {
+    opacity: 1;
+}
+
+.sb:active {
+    transform: scale(0.97);
+}
+
+.sb-yes {
+    border-color: var(--green-line);
+    color: var(--green-dark);
+}
+
+.sb-yes:hover {
+    background: var(--green-soft);
+    border-color: var(--green);
+}
+
+.sb-yes.on {
     background: var(--green);
+    border-color: var(--green);
     color: var(--white);
+    box-shadow: 0 2px 6px rgba(42, 75, 58, 0.25);
 }
 
-.sb.no {
+.sb-yes.on:hover {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+}
+
+.sb-no {
+    border-color: var(--clay-line);
+    color: var(--clay-text);
+}
+
+.sb-no:hover {
+    background: var(--clay-soft);
+    border-color: var(--clay-text);
+}
+
+.sb-no.on {
     background: var(--clay-text);
+    border-color: var(--clay-text);
     color: var(--white);
+    box-shadow: 0 2px 6px rgba(122, 51, 23, 0.25);
+}
+
+.sb-no.on:hover {
+    background: #5E2611;
+    border-color: #5E2611;
+}
+
+/* Rows tint once decided, and lighten on hover so the row being worked on is clear. */
+tbody tr {
+    transition: background-color 0.15s ease-out;
+}
+
+tbody tr:not(.done):not(.chose-yes):not(.chose-no):hover td {
+    background: #FDFBF6;
+}
+
+tr.chose-yes td {
+    background: #F4F8EF;
+}
+
+tr.chose-no td {
+    background: #FDF4EE;
+}
+
+tr.chose-yes td:first-child {
+    box-shadow: inset 3px 0 0 var(--green);
+}
+
+tr.chose-no td:first-child {
+    box-shadow: inset 3px 0 0 var(--clay-text);
+}
+
+td {
+    transition: background-color 0.15s ease-out;
 }
 
 .side {
@@ -191,6 +281,38 @@ td .field-error {
     td:nth-child(1),
     td:nth-child(4) {
         grid-column: 1 / -1;
+    }
+
+    .seg {
+        display: flex;
+        width: 100%;
+    }
+
+    .sb {
+        flex: 1 1 0;
+    }
+
+    tr.chose-yes,
+    tr.chose-yes td {
+        background: #F4F8EF;
+    }
+
+    tr.chose-no,
+    tr.chose-no td {
+        background: #FDF4EE;
+    }
+
+    tr.chose-yes td:first-child,
+    tr.chose-no td:first-child {
+        box-shadow: none;
+    }
+
+    tr.chose-yes {
+        box-shadow: inset 3px 0 0 var(--green);
+    }
+
+    tr.chose-no {
+        box-shadow: inset 3px 0 0 var(--clay-text);
     }
 
     td:nth-child(2)::before {

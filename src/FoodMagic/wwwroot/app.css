@@ -215,6 +215,34 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     overflow-x: auto;
 }
 
+/* ---------- Interaction ----------
+   Every control eases between states (no instant jumps), presses in slightly when tapped (phones have
+   no hover), and keeps the orange focus ring. Colours come from the palette tokens above.
+   prefers-reduced-motion (bottom of this file) turns the movement off. */
+
+.btn, .btn2, .link-button, .icon-btn, .chip-x, .lk {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out,
+        box-shadow 0.2s ease-out, transform 0.1s ease-out;
+}
+
+.btn:active:not(:disabled),
+.btn2:active:not(:disabled),
+.icon-btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.input {
+    transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+
+.input:hover:not(:disabled):not([readonly]):not(:focus) {
+    border-color: var(--text-muted);
+}
+
+.input:focus {
+    border-color: var(--green);
+}
+
 /* ---------- Buttons ---------- */
 
 .btn {
@@ -234,9 +262,10 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     cursor: pointer;
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
     background: var(--green-dark);
     color: var(--white);
+    box-shadow: 0 4px 12px rgba(42, 75, 58, 0.22);
 }
 
 .btn:disabled {
@@ -256,8 +285,9 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     background: var(--error);
 }
 
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
     background: #6F2D14;
+    box-shadow: 0 4px 12px rgba(142, 59, 28, 0.25);
 }
 
 /* Secondary button: white with a border (btn2 in the mockups). */
@@ -278,9 +308,10 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     cursor: pointer;
 }
 
-.btn2:hover {
+.btn2:hover:not(:disabled) {
     color: var(--text);
     background: var(--cream);
+    border-color: var(--text-muted);
 }
 
 .btn2:disabled {
@@ -318,8 +349,27 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     cursor: pointer;
 }
 
+.link-button:hover:not(:disabled) {
+    color: var(--green-dark);
+    text-decoration-thickness: 2px;
+}
+
 .link-button.danger {
     color: var(--error);
+}
+
+.link-button.danger:hover:not(:disabled) {
+    color: #6F2D14;
+}
+
+a {
+    text-underline-offset: 2px;
+}
+
+.icon-btn:hover:not(:disabled) {
+    background: var(--cream);
+    color: var(--text);
+    border-color: var(--text-muted);
 }
 
 .icon-btn {
@@ -721,5 +771,10 @@ main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
+    }
+
+    /* No lifting or pressing movement: colour changes still show the state. */
+    *:hover, *:active {
+        transform: none !important;
     }
 }

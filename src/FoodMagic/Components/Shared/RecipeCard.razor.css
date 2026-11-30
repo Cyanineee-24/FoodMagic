@@ -87,3 +87,40 @@
     align-items: center;
     gap: 6px;
 }
+
+/* ---- Interaction: the whole card lifts; the title link underlines ---- */
+.rc {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.rc:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(43, 29, 20, 0.10);
+}
+
+.ph {
+    transition: filter 0.2s ease-out;
+}
+
+.rc:hover .ph {
+    filter: brightness(1.05);
+}
+
+/* The arrow nudges right (transform, so nothing else moves). */
+.vr {
+    transition: color 0.15s ease-out;
+}
+
+.vr span[aria-hidden] {
+    display: inline-block;
+    transition: transform 0.15s ease-out;
+}
+
+.vr:hover {
+    color: var(--green-dark);
+}
+
+.vr:hover span[aria-hidden],
+.rc:hover .vr span[aria-hidden] {
+    transform: translateX(3px);
+}

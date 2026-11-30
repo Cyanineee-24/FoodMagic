@@ -134,3 +134,12 @@
     margin: 8px 0 0;
     font-size: 15px;
 }
+
+/* ---- Interaction ---- */
+.suggest-item {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.suggest-item:active {
+    transform: scale(0.99);
+}

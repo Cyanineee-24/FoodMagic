@@ -341,3 +341,48 @@ fieldset {
         width: 100%;
     }
 }
+
+/* ---- Interaction ---- */
+.chip, .dish, .res {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+/* Food-type chips: orange when picked (as in the mockup), a soft tint on hover. */
+.chip:hover:not(.on) {
+    background: var(--cream);
+    border-color: var(--orange);
+    color: var(--clay-text);
+}
+
+.chip.on:hover {
+    background: #F3D9C4;
+}
+
+.chip:active, .dish:active {
+    transform: scale(0.98);
+}
+
+.dish:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(43, 29, 20, 0.10);
+}
+
+.dish.on:hover {
+    border-color: var(--green-dark);
+}
+
+.dish:hover .ph {
+    filter: brightness(1.05);
+}
+
+.ph {
+    transition: filter 0.2s ease-out;
+}
+
+.make {
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+}
+
+.make:hover:not(:disabled) {
+    box-shadow: 0 6px 16px rgba(217, 102, 31, 0.35);
+}

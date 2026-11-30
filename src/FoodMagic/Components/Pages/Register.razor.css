@@ -78,3 +78,17 @@
 .hh:has(#hh-create:checked) .if-join {
     display: none;
 }
+
+/* ---- Interaction ---- */
+.opt {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.opt:hover:not(:has(input:checked)) {
+    border-color: var(--green-line);
+    background: #F8FAF4;
+}
+
+.opt:active {
+    transform: scale(0.99);
+}

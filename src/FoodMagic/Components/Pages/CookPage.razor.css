@@ -176,3 +176,28 @@ fieldset {
         gap: 14px;
     }
 }
+
+/* ---- Interaction ---- */
+.sq, .rad {
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.2s ease-out, transform 0.12s ease-out;
+}
+
+.sq:hover:not(:disabled) {
+    background: var(--green-soft);
+    border-color: var(--green);
+    color: var(--green-dark);
+}
+
+.sq:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.rad {
+    border-radius: 10px;
+    padding: 0 8px;
+    margin: 0 -8px;
+}
+
+.rad:hover {
+    background: var(--green-soft);
+}
