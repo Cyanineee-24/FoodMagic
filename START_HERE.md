@@ -1,6 +1,6 @@
 # Start here
 
-1. Install the **.NET 9 SDK** (https://dotnet.microsoft.com/download), **VS Code**, and the **Claude Code** extension for VS Code. The C# Dev Kit extension helps too.
+1. Install the **.NET 10 SDK** (https://dotnet.microsoft.com/download), **VS Code**, and the **Claude Code** extension for VS Code. The C# Dev Kit extension helps too.
 2. Unzip this folder somewhere, e.g. `Documents/food-magic`, and open it in VS Code (File > Open Folder).
 3. Open Claude Code in VS Code. It reads `CLAUDE.md` automatically, so it already knows the app, the stack and the design.
 4. Open `docs/BUILD_PLAN.md` and paste the Phase 0 prompt into Claude Code. When it's done, run `dotnet run --project src/FoodMagic` and open the address it prints.

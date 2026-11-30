@@ -7,7 +7,7 @@ A web app for one household's shared "virtual fridge". Users record what ingredi
 Client: Venz Virni T. Blanza. Built by a student for a CSIT321-style course.
 
 ## Stack (fixed, do not change)
-- **C# only.** .NET 9, **Blazor Web App with Interactive Server render mode** (not WebAssembly).
+- **C# only.** .NET 10, **Blazor Web App with Interactive Server render mode** (not WebAssembly).
 - **Supabase** for Postgres, Auth (email + password) and Storage (recipe photos). Use the `Supabase` NuGet package (supabase-csharp) on the server.
 - **Spoonacular API** for extra recipes, called only from the server. Cache every fetched recipe in `recipes_cache`.
 - No JavaScript frameworks. Plain CSS (a single `wwwroot/app.css` with CSS variables) plus scoped `.razor.css` where useful. No Bootstrap.

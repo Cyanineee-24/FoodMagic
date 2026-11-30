@@ -4,7 +4,7 @@ Build one phase at a time. Each phase ends with: `dotnet build` passes, tests pa
 Paste the prompt in quotes into Claude Code to start a phase.
 
 ## Phase 0: Project setup
-"Read CLAUDE.md and docs/SPEC.md. Create the .NET 9 Blazor Web App (Interactive Server) in src/FoodMagic and an xUnit project in tests/FoodMagic.Tests, with a solution file. Add the Supabase NuGet package, a .gitignore that excludes appsettings.Development.json, and appsettings.Development.example.json with placeholder keys. Set up wwwroot/app.css with the design tokens, Google Fonts, and copy mockups/assets into wwwroot/images. Build MainLayout and AuthLayout to match the header and split layout in the mockups."
+"Read CLAUDE.md and docs/SPEC.md. Create the .NET 10 Blazor Web App (Interactive Server) in src/FoodMagic and an xUnit project in tests/FoodMagic.Tests, with a solution file. Add the Supabase NuGet package, a .gitignore that excludes appsettings.Development.json, and appsettings.Development.example.json with placeholder keys. Set up wwwroot/app.css with the design tokens, Google Fonts, and copy mockups/assets into wwwroot/images. Build MainLayout and AuthLayout to match the header and split layout in the mockups."
 
 Before Phase 1, create a free Supabase project, run `supabase/migrations/001_init.sql` in its SQL editor, and put the URL and anon key in `appsettings.Development.json`.
 
