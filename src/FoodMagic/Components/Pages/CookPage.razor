@@ -70,6 +70,11 @@
     </aside>
 
     <section class="results" aria-label="Recipes" aria-busy="@(loading ? "true" : "false")">
+        @if (!string.IsNullOrWhiteSpace(DeletedName))
+        {
+            <ErrorBanner Kind="ok"><b>Deleted “@DeletedName.Trim()”.</b> It's gone from your household's recipes.</ErrorBanner>
+        }
+
         <div class="results-head">
             <div class="results-note">
                 @if (!string.IsNullOrWhiteSpace(Search))
@@ -182,6 +187,8 @@
 
 @code {
     [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+    /// <summary>Set by the recipe page after deleting a recipe, to confirm it.</summary>
+    [SupplyParameterFromQuery(Name = "deleted")] private string? DeletedName { get; set; }
     [SupplyParameterFromQuery(Name = "meal")] private string? MealParam { get; set; }
     [SupplyParameterFromQuery(Name = "people")] private int? PeopleParam { get; set; }
 

@@ -260,6 +260,54 @@ public sealed class RecipeService(
         return new RecipeKey(RecipeSource.Own, id);
     }
 
+    /// <summary>
+    /// Deletes one of the household's own recipes (never a built-in or Spoonacular one), then its photo.
+    /// Row Level Security also limits the delete to the household. Its ingredient lines go with it
+    /// (on delete cascade). Cook history and grocery tickets keep the recipe's name, so they still read fine.
+    /// Returns the deleted recipe's name.
+    /// </summary>
+    public async Task<string> DeleteAsync(RecipeKey key)
+    {
+        if (key.Source != RecipeSource.Own) throw new InvalidOperationException("Only your household's own recipes can be deleted.");
+
+        var me = await households.GetMeAsync();
+        if (me.Household is null) throw new InvalidOperationException("You need a household to delete recipes.");
+        var householdId = me.Household.Id.ToString();
+        var id = key.Id.ToString(CultureInfo.InvariantCulture);
+
+        var client = await currentUser.GetClientAsync();
+        var found = await client.From<Recipe>()
+            .Filter("id", Operator.Equals, id)
+            .Filter("household_id", Operator.Equals, householdId)
+            .Get();
+        var recipe = found.Models.FirstOrDefault()
+            ?? throw new InvalidOperationException("That recipe isn't one of your household's, so it can't be deleted.");
+
+        await client.From<Recipe>()
+            .Filter("id", Operator.Equals, id)
+            .Filter("household_id", Operator.Equals, householdId)
+            .Delete();
+
+        var gone = await client.From<Recipe>().Filter("id", Operator.Equals, id).Get();
+        if (gone.Models.Count > 0) throw new InvalidOperationException("The recipe could not be deleted.");
+
+        // The recipe is gone; now its photo. A photo that can't be removed is only logged (nothing shows it any more).
+        foreach (var (bucket, path) in RecipeImages.StoredFiles(recipe.ImageUrl, recipe.PhotoPath, factory.Url, me.Household.Id))
+        {
+            try
+            {
+                var removed = await client.Storage.From(bucket).Remove([path]);
+                if (removed is null || removed.Count == 0) logger.LogWarning("Recipe {Id} deleted but its photo {Bucket}/{Path} was not removed (not found or not allowed)", key.Id, bucket, path);
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning(e, "Recipe {Id} deleted but its photo {Bucket}/{Path} could not be removed", key.Id, bucket, path);
+            }
+        }
+
+        return recipe.Name;
+    }
+
     private string PublicUrl(string bucket, string path) =>
         $"{factory.Url.TrimEnd('/')}/storage/v1/object/public/{bucket}/{path}";
 
@@ -372,6 +420,28 @@ public static class RecipeImages
         }
         return legacyUrl;
     }
+
+    /// <summary>
+    /// The uploaded photo files a household recipe owns, as (bucket, path): its recipe-images upload (from the
+    /// public URL) and/or an older recipe-photos upload (photo_path). Only files in the household's own folder;
+    /// built-in /images/recipes/… files and other sites' URLs are never touched.
+    /// </summary>
+    public static IReadOnlyList<(string Bucket, string Path)> StoredFiles(string? imageUrl, string? photoPath, string supabaseUrl, Guid householdId)
+    {
+        var files = new List<(string, string)>();
+        var folder = householdId.ToString() + "/";
+        var prefix = $"{supabaseUrl.TrimEnd('/')}/storage/v1/object/public/{RecipeService.ImageBucket}/";
+        if (imageUrl is { } url && url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var path = Uri.UnescapeDataString(url[prefix.Length..].Split('?', '#')[0]);
+            if (IsSafePath(path, folder)) files.Add((RecipeService.ImageBucket, path));
+        }
+        if (photoPath is { } old && IsSafePath(old, folder)) files.Add((RecipeService.PhotoBucket, old));
+        return files;
+    }
+
+    private static bool IsSafePath(string path, string folder) =>
+        path.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && path.Length > folder.Length && !path.Contains("..", StringComparison.Ordinal);
 
     /// <summary>"chicken-adobo" for "Chicken adobo", "sagot-gulaman" for "Sago't gulaman": the file name for a built-in recipe's photo.</summary>
     public static string Slug(string name)

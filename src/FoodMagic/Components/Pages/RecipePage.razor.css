@@ -288,3 +288,16 @@
 .sq:active:not(:disabled) {
     transform: scale(0.94);
 }
+
+/* Only on recipes the household added. Set apart from Cook this so it isn't pressed by mistake. */
+.owner-actions {
+    padding-top: 12px;
+    border-top: 1px solid var(--border-row);
+}
+
+.delete-recipe {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+}

@@ -101,6 +101,16 @@ else
                         <a class="btn2 btn-lg" href="@($"grocery?add={recipe.Key}&people={people}")">Add missing to grocery</a>
                     }
                 </div>
+
+                @if (recipe.IsHouseholdRecipe)
+                {
+                    <div class="owner-actions">
+                        <button type="button" class="link-button danger delete-recipe" @onclick="() => { deleteError = null; deleting = true; }">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
+                            Delete recipe
+                        </button>
+                    </div>
+                }
             </div>
         </div>
 
@@ -178,6 +188,15 @@ else
     </div>
 
     <CookConfirmDialog Check="@(confirming ? check : null)" OnClose="() => confirming = false" OnCooked="OnCookedAsync" />
+
+    @if (recipe.IsHouseholdRecipe)
+    {
+        <ConfirmDialog Open="deleting" Title="@($"Delete {recipe.Name}?")" ConfirmText="Delete recipe" BusyText="Deleting…" Danger="true"
+                       Busy="deleteBusy" Error="@deleteError" OnConfirm="DeleteAsync" OnCancel="() => deleting = false">
+            <p style="margin: 0">This removes the recipe and its photo for everyone in your household. It can't be undone.
+                Your cooking history and grocery lists keep its name.</p>
+        </ConfirmDialog>
+    }
 }
 
 @code {
@@ -196,6 +215,9 @@ else
     private bool loading = true;
     private string? loadError;
     private bool confirming;
+    private bool deleting;
+    private bool deleteBusy;
+    private string? deleteError;
     private string? cookedMessage;
     private string? loadedKey;
 
@@ -268,4 +290,27 @@ else
     // Unknown amounts show the recipe's own wording under the name instead ("3 slices old ginger").
     private static string AmountText(LineCheck line) =>
         line.Ingredient is { } ingredient && line.Needed is { } needed ? UnitService.Format(needed, ingredient) : "";
+
+    private async Task DeleteAsync()
+    {
+        deleteBusy = true;
+        deleteError = null;
+        try
+        {
+            var name = await Recipes.DeleteAsync(recipe!.Key);
+            Nav.NavigateTo($"cook?deleted={Uri.EscapeDataString(name)}");
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Deleting recipe {Key} failed", recipe?.Key);
+            deleteError = e is InvalidOperationException ? e.Message : "Couldn't delete it. Check your connection and try again.";
+        }
+        finally
+        {
+            deleteBusy = false;
+        }
+    }
 }
