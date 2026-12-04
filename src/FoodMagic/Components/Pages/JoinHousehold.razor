@@ -77,7 +77,7 @@
             {
                 <a class="btn btn-lg" href="@($"register?code={Uri.EscapeDataString(previewCode)}")">Join @preview.Name</a>
                 <p class="muted" style="margin: -8px 0 0; font-size: 14px">
-                    You'll create your account next. Have one already? <a href="login" class="link-strong">Log in</a> first.
+                    You'll create your account next. Have one already? <a href="@Login.JoinUrl(previewCode)" class="link-strong">Log in</a> first.
                 </p>
             }
         }
@@ -114,12 +114,22 @@
 </AuthForm>
 
 @code {
-    /// <summary>Link to this page, optionally with a message explaining why the user landed here.</summary>
-    public static string Url(string? error = null) =>
-        string.IsNullOrEmpty(error) ? "/join" : $"/join?error={Uri.EscapeDataString(error)}";
+    /// <summary>
+    /// Link to this page, optionally with an invite code to look up straight away and a message explaining
+    /// why the user landed here.
+    /// </summary>
+    public static string Url(string? error = null, string? code = null)
+    {
+        var query = new List<string>();
+        if (InviteCode.Normalize(code) is { } c) query.Add($"code={Uri.EscapeDataString(c)}");
+        if (!string.IsNullOrEmpty(error)) query.Add($"error={Uri.EscapeDataString(error)}");
+        return query.Count == 0 ? "/join" : "/join?" + string.Join("&", query);
+    }
 
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
+    /// <summary>A code passed from Login or Register, so it doesn't have to be typed again.</summary>
+    [SupplyParameterFromQuery(Name = "code")] private string? CodeFromLink { get; set; }
 
     [SupplyParameterFromForm(FormName = "check")] private JoinForm CheckModel { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "join")] private JoinForm JoinModel { get; set; } = default!;
@@ -146,12 +156,17 @@
         createContext = new EditContext(CreateModel);
 
         signedIn = HttpContext.User.Identity?.IsAuthenticated == true;
-        if (!signedIn) return;
+        if (!signedIn)
+        {
+            await LookUpCodeFromLinkAsync();
+            return;
+        }
 
         try
         {
             me = await Households.GetMeAsync();
             email = me.Email;
+            if (me.Household is null) await LookUpCodeFromLinkAsync();
 
             // A "join" POST is a new request: look the code up again so the join form exists to receive it.
             if (me.Household is null && InviteCode.Normalize(JoinModel.InviteCode) is { } code)
@@ -164,6 +179,30 @@
         catch (Exception e)
         {
             Logger.LogWarning(e, "Could not load the profile on the Join page");
+            formError = FriendlyErrors.For(e);
+        }
+    }
+
+    // Opening /join?code=FM-XXXXXX (from Login or Register) fills in the code and looks it up, so the next
+    // step is just "Join". Only on a plain visit: a submitted form uses what was typed.
+    private async Task LookUpCodeFromLinkAsync()
+    {
+        if (!HttpMethods.IsGet(HttpContext.Request.Method) || InviteCode.Normalize(CodeFromLink) is not { } code) return;
+        CheckModel.InviteCode = code;
+        try
+        {
+            preview = await Households.PreviewAsync(code, signedIn);
+            if (preview is null)
+            {
+                checkMessages.Add(() => CheckModel.InviteCode!, InviteCode.NotFoundError);
+                return;
+            }
+            previewCode = code;
+            JoinModel.InviteCode = code;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Invite code lookup from a link failed");
             formError = FriendlyErrors.For(e);
         }
     }

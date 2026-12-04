@@ -92,3 +92,21 @@
 .opt:active {
     transform: scale(0.99);
 }
+
+/* "You're joining Reyes household" under the invite code. */
+.joining {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 14px;
+}
+
+.joining svg {
+    flex: none;
+    margin-top: 1px;
+}

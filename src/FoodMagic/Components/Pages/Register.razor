@@ -64,7 +64,7 @@
 
             <fieldset class="hh">
                 <legend>Your household</legend>
-                <InputRadioGroup @bind-Value="Model.Choice" Name="choice">
+                <InputRadioGroup @bind-Value="Model.Choice">
                     <div class="opts">
                         <label class="opt">
                             <InputRadio Value="HouseholdChoice.Create" id="hh-create" />
@@ -83,17 +83,21 @@
                 </div>
                 <div class="if-join">
                     <label class="label" for="code">Invite code</label>
-                    <InputText class="input input-code" id="code" autocomplete="off" placeholder="@InviteCode.Example" @bind-Value="Model.InviteCode" aria-describedby="code-error" />
+                    <InputText class="input input-code" id="code" autocomplete="off" placeholder="@InviteCode.Example" @bind-Value="Model.InviteCode" aria-describedby="code-error code-found" />
                     <ValidationMessage For="() => Model.InviteCode" id="code-error" />
+                    @if (joining is not null)
+                    {
+                        <p class="joining" id="code-found" role="status">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+                            <span>You're joining <b>@joining.Name</b> (@joining.Members @(joining.Members == 1 ? "member" : "members")).</span>
+                        </p>
+                    }
                 </div>
             </fieldset>
 
             <button type="submit" class="btn btn-lg">Create account</button>
         </EditForm>
 
-        <p class="muted" style="margin: 0; text-align: center; font-size: 15px">
-            Joining family instead? <a href="join" class="link-strong">Enter an invite code</a>
-        </p>
     }
 </AuthForm>
 
@@ -107,8 +111,9 @@
     private ValidationMessageStore messages = default!;
     private string? formError;
     private string? sentTo;
+    private HouseholdPreview? joining;   // the household the invite code belongs to
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         if (Model is null) // null on GET; filled from the form on POST
         {
@@ -125,7 +130,26 @@
 
         if (HttpMethods.IsGet(HttpContext.Request.Method) && HttpContext.User.Identity?.IsAuthenticated == true)
         {
-            Nav.NavigateTo("/");
+            // Already signed in: someone with an invite code joins from the Join page (it handles "already in a household").
+            Nav.NavigateTo(InviteCode.Normalize(CodeFromLink) is { } signedInCode ? JoinHousehold.Url(code: signedInCode) : "/");
+            return;
+        }
+
+        // Joining with a code: show which household it is, or say straight away that it doesn't match one.
+        if (Model.Choice == HouseholdChoice.Join && InviteCode.Normalize(Model.InviteCode) is { } joinCode)
+        {
+            try
+            {
+                joining = await Households.PreviewAsync(joinCode, signedIn: false);
+                if (joining is null && HttpMethods.IsGet(HttpContext.Request.Method))
+                {
+                    messages.Add(() => Model.InviteCode!, InviteCode.NotFoundError);
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning(e, "Invite code lookup on Register failed");   // the code is checked again on submit
+            }
         }
     }
 

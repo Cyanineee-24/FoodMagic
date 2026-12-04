@@ -48,7 +48,7 @@
     </EditForm>
 
     <p class="muted" style="margin: 0; text-align: center; font-size: 15px">
-        New here? <a href="register" class="link-strong">Create an account</a>
+        New here? <a href="@(InviteCode.Normalize(JoinCode) is { } jc ? $"register?code={Uri.EscapeDataString(jc)}" : "register")" class="link-strong">Create an account</a>
     </p>
 </AuthForm>
 
@@ -60,6 +60,11 @@
     [SupplyParameterFromQuery(Name = "confirmed")] private string? Confirmed { get; set; }
     [SupplyParameterFromQuery(Name = "loggedout")] private string? LoggedOut { get; set; }
     [SupplyParameterFromQuery(Name = "created")] private string? Created { get; set; }
+    /// <summary>An invite code from the Join page: after logging in, someone without a household joins with it.</summary>
+    [SupplyParameterFromQuery(Name = "join")] private string? JoinCode { get; set; }
+
+    /// <summary>Login that remembers an invite code (Join → "Log in first").</summary>
+    public static string JoinUrl(string code) => $"login?join={Uri.EscapeDataString(code)}";
     [SupplyParameterFromQuery(Name = "email")] private string? EmailParam { get; set; }
 
     /// <summary>Where Register sends people after creating their account: the banner, with their email filled in.</summary>
@@ -119,6 +124,6 @@
         await AuthCookie.SignInAsync(HttpContext, result.Session!);
         Nav.NavigateTo(result.HasHousehold
             ? SafeRedirect.LocalOrHome(ReturnUrl)
-            : JoinHousehold.Url(result.HouseholdError));
+            : JoinHousehold.Url(result.HouseholdError, JoinCode));
     }
 }
