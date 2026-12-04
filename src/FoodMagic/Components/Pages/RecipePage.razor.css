@@ -25,6 +25,11 @@
     width: 100%;
 }
 
+/* Under the photo: only seen when there is no photo or it fails to load. */
+.no-photo {
+    z-index: 0;
+}
+
 .photo-none {
     display: flex;
     align-items: flex-end;

@@ -160,7 +160,7 @@
                     @if (photo is null)
                     {
                         <b>Upload a photo</b>
-                        <span class="muted" style="font-size: 13px">JPG, PNG or WebP, up to 5 MB</span>
+                        <span class="muted" style="font-size: 13px">JPG or PNG, up to 2 MB</span>
                     }
                     else
                     {
@@ -168,7 +168,7 @@
                         <span class="muted" style="font-size: 13px">@SizeText(photo.Size) · choose another to replace it</span>
                     }
                 </label>
-                <InputFile id="photo" class="file" accept="image/jpeg,image/png,image/webp" OnChange="OnPhotoChosen" />
+                <InputFile id="photo" class="file" accept="image/jpeg,image/png" OnChange="OnPhotoChosen" />
                 @if (photo is not null)
                 {
                     <button type="button" class="link-button danger" @onclick="() => photo = null">Remove photo</button>
@@ -194,7 +194,7 @@
 </div>
 
 @code {
-    private const long MaxPhotoBytes = 5 * 1024 * 1024;
+    private const long MaxPhotoBytes = RecipeService.MaxImageBytes;
 
     private sealed class Row
     {
@@ -269,14 +269,14 @@
     {
         errors.Remove("photo");
         var file = e.File;
-        if (file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+        if (RecipeImages.Extension(file.ContentType) is null)
         {
-            errors["photo"] = "Choose a JPG, PNG or WebP image.";
+            errors["photo"] = "Choose a JPG or PNG image.";
             photo = null;
         }
         else if (file.Size > MaxPhotoBytes)
         {
-            errors["photo"] = "That photo is over 5 MB. Choose a smaller one.";
+            errors["photo"] = "That photo is over 2 MB. Choose a smaller one.";
             photo = null;
         }
         else
@@ -294,16 +294,16 @@
         saving = true;
         try
         {
-            string? path = null;
+            string? imageUrl = null;
             if (photo is not null)
             {
                 await using var stream = photo.OpenReadStream(MaxPhotoBytes);
                 using var buffer = new MemoryStream();
                 await stream.CopyToAsync(buffer);
-                path = await Recipes.UploadPhotoAsync(buffer.ToArray(), photo.ContentType);
+                imageUrl = await Recipes.UploadImageAsync(buffer.ToArray(), photo.ContentType);
             }
 
-            var key = await Recipes.CreateAsync(recipe, path);
+            var key = await Recipes.CreateAsync(recipe, imageUrl);
             Nav.NavigateTo($"cook/recipe/{key}?people={recipe.Servings}");
         }
         catch (SessionExpiredException)

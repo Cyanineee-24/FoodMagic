@@ -18,6 +18,8 @@ public sealed class Recipe : BaseModel
     [Column("difficulty")] public string? Difficulty { get; set; }
     [Column("method")] public List<string> Method { get; set; } = [];
     [Column("photo_path")] public string? PhotoPath { get; set; }
+    /// <summary>Photo URL: /images/recipes/{slug}.jpg for built-in recipes, a recipe-images public URL for uploads (011).</summary>
+    [Column("image_url")] public string? ImageUrl { get; set; }
     [Column("created_by")] public Guid? CreatedBy { get; set; }
 }
 

@@ -46,7 +46,13 @@ public sealed class RecipeService(
     SupabaseFactory factory,
     ILogger<RecipeService> logger)
 {
+    /// <summary>Older uploads (photo_path, 007_cook.sql). New uploads go to ImageBucket.</summary>
     public const string PhotoBucket = "recipe-photos";
+
+    /// <summary>Public bucket for photos from the Add recipe form (011_recipe_images.sql): JPG/PNG, 2 MB.</summary>
+    public const string ImageBucket = "recipe-images";
+
+    public const long MaxImageBytes = 2 * 1024 * 1024;
     public const int MaxMissing = 2;
     private const int MaxFridgeIngredientsInSearch = 12;
 
@@ -209,25 +215,25 @@ public sealed class RecipeService(
 
     // ---- Add your own recipe ----------------------------------------------------------------------
 
-    /// <summary>Uploads a photo into the household's folder of the recipe-photos bucket. Returns its storage path.</summary>
-    public async Task<string> UploadPhotoAsync(byte[] data, string contentType)
+    /// <summary>
+    /// Uploads a JPG or PNG (2 MB at most) into the household's folder of the recipe-images bucket.
+    /// Returns its public URL, which is saved in recipes.image_url.
+    /// </summary>
+    public async Task<string> UploadImageAsync(byte[] data, string contentType)
     {
+        if (RecipeImages.Extension(contentType) is not { } extension) throw new ArgumentException("Only JPG and PNG photos can be uploaded.", nameof(contentType));
+        if (data.Length > MaxImageBytes) throw new ArgumentException("That photo is over 2 MB.", nameof(data));
+
         var me = await households.GetMeAsync();
         if (me.Household is null) throw new InvalidOperationException("You need a household to add recipes.");
 
-        var extension = contentType switch
-        {
-            "image/png" => "png",
-            "image/webp" => "webp",
-            _ => "jpg",
-        };
         var path = $"{me.Household.Id}/{Guid.NewGuid():N}.{extension}";
         var client = await currentUser.GetClientAsync();
-        await client.Storage.From(PhotoBucket).Upload(data, path, new Supabase.Storage.FileOptions { ContentType = contentType, Upsert = false });
-        return path;
+        await client.Storage.From(ImageBucket).Upload(data, path, new Supabase.Storage.FileOptions { ContentType = contentType, Upsert = false });
+        return PublicUrl(ImageBucket, path);
     }
 
-    public async Task<RecipeKey> CreateAsync(NewRecipe recipe, string? photoPath)
+    public async Task<RecipeKey> CreateAsync(NewRecipe recipe, string? imageUrl)
     {
         var client = await currentUser.GetClientAsync();
         var response = await client.Rpc("create_household_recipe", new Dictionary<string, object?>
@@ -242,7 +248,7 @@ public sealed class RecipeService(
                 ["cook_minutes"] = recipe.CookMinutes,
                 ["difficulty"] = recipe.Difficulty,
                 ["method"] = recipe.Method.Select(s => s.Trim()).Where(s => s.Length > 0).ToArray(),
-                ["photo_path"] = photoPath,
+                ["image_url"] = imageUrl,
             },
             ["p_ingredients"] = recipe.Ingredients
                 .GroupBy(i => i.IngredientId)
@@ -254,8 +260,8 @@ public sealed class RecipeService(
         return new RecipeKey(RecipeSource.Own, id);
     }
 
-    public string PhotoUrl(string path) =>
-        $"{factory.Url.TrimEnd('/')}/storage/v1/object/public/{PhotoBucket}/{path}";
+    private string PublicUrl(string bucket, string path) =>
+        $"{factory.Url.TrimEnd('/')}/storage/v1/object/public/{bucket}/{path}";
 
     // ---- Loading our recipes ------------------------------------------------------------------------
 
@@ -288,7 +294,7 @@ public sealed class RecipeService(
         CookMinutes = r.CookMinutes,
         Difficulty = r.Difficulty,
         Method = r.Method,
-        PhotoUrl = string.IsNullOrEmpty(r.PhotoPath) ? null : PhotoUrl(r.PhotoPath),
+        PhotoUrl = RecipeImages.UrlFor(r.ImageUrl, string.IsNullOrEmpty(r.PhotoPath) ? null : PublicUrl(PhotoBucket, r.PhotoPath)),
         IsHouseholdRecipe = r.HouseholdId is not null,
         Lines = lines.Where(l => byId.ContainsKey(l.IngredientId))
             .Select(l => new RecipeLine(byId[l.IngredientId], byId[l.IngredientId].Name, l.Quantity))
@@ -338,5 +344,43 @@ public static class CookRanking
         var others = search.Length > 0 ? Order(checks.Where(c => c.MissingCount > RecipeService.MaxMissing)).ToList() : [];
         var closest = cookNow.Count == 0 && missingFew.Count == 0 && others.Count == 0 ? Order(checks).FirstOrDefault() : null;
         return new CookResults(cookNow, missingFew, closest, hidden, spoonacularNotice, others);
+    }
+}
+
+/// <summary>Rules for recipe photos, kept here so they can be unit tested.</summary>
+public static class RecipeImages
+{
+    /// <summary>File extension for an allowed upload type, or null if the type isn't allowed (JPG and PNG only).</summary>
+    public static string? Extension(string? contentType) => contentType switch
+    {
+        "image/jpeg" => "jpg",
+        "image/png" => "png",
+        _ => null,
+    };
+
+    /// <summary>
+    /// The URL to show: image_url when it is one of ours (/images/recipes/…) or https, otherwise the
+    /// older photo_path upload, otherwise none (the card shows its coloured block).
+    /// </summary>
+    public static string? UrlFor(string? imageUrl, string? legacyUrl)
+    {
+        if (!string.IsNullOrWhiteSpace(imageUrl))
+        {
+            var url = imageUrl.Trim();
+            if (url.StartsWith("/images/recipes/", StringComparison.Ordinal)) return url[1..];   // relative to the app's base href
+            if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return url;
+        }
+        return legacyUrl;
+    }
+
+    /// <summary>"chicken-adobo" for "Chicken adobo", "sagot-gulaman" for "Sago't gulaman": the file name for a built-in recipe's photo.</summary>
+    public static string Slug(string name)
+    {
+        var plain = new string(name.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .Where(c => c is not ('\'' or '’'))
+            .ToArray()).ToLowerInvariant();
+        var dashed = System.Text.RegularExpressions.Regex.Replace(plain, "[^a-z0-9]+", "-");
+        return dashed.Trim('-');
     }
 }

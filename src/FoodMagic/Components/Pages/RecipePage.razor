@@ -42,14 +42,10 @@ else
         </nav>
 
         <div class="hero">
-            @if (recipe.PhotoUrl is { } photo)
-            {
-                <img class="photo" src="@photo" alt="@recipe.Name" />
-            }
-            else
-            {
-                <div class="photo photo-none" style="background: @RecipeLook.ColourFor(recipe.Name)"><span>No photo yet</span></div>
-            }
+            <div class="photo photo-none photo-box" style="background: @RecipeLook.ColourFor(recipe.Name)">
+                <span class="no-photo">No photo yet</span>
+                <PhotoFill Url="@recipe.PhotoUrl" Alt="@recipe.Name" Eager="true" />
+            </div>
 
             <div class="intro">
                 <div class="kicker">@RecipeLook.Kicker(recipe)</div>

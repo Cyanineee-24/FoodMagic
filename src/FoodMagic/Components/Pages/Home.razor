@@ -89,7 +89,7 @@
                     {
                         var r = c.Recipe;
                         <a class="rc" href="@($"cook/recipe/{r.Key}?people={People}&meal=dinner")">
-                            <div class="ph" style="@(r.PhotoUrl is { } url ? $"background-image: url('{url}'); background-size: cover; background-position: center;" : $"background: {RecipeLook.ColourFor(r.Name)};")"></div>
+                            <div class="ph photo-box" style="background: @RecipeLook.ColourFor(r.Name)"><PhotoFill Url="@r.PhotoUrl" /></div>
                             <div class="rc-body">
                                 <h3 class="rc-title">@r.Name</h3>
                                 @if (!string.IsNullOrEmpty(r.Tagline))

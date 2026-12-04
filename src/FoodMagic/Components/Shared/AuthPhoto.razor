@@ -1,16 +1,13 @@
-@* Left half of the auth split screen. Shows a food photo when PhotoUrl is set,
-   otherwise the solid colour and caption from the mockups. *@
+@* Left half of the auth split screen: a food photo (object-fit: cover) with a dark gradient at the bottom
+   so the headline stays readable. These pages are rendered on the server without interactivity, so instead of
+   an error handler the server checks the file exists in wwwroot; if it doesn't, the panel keeps its solid colour. *@
+@inject IWebHostEnvironment Env
+
 <aside class="photo" style="@PanelStyle">
-    @if (string.IsNullOrEmpty(PhotoUrl))
+    @if (HasImage)
     {
-        <div class="caption">
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2" /><circle cx="12" cy="13" r="3.5" /><path d="M8 6l1.5-2h5L16 6" /></svg>
-            Food photo: @Caption
-        </div>
-    }
-    else
-    {
-        <span></span>
+        <img class="bg" src="@Image" alt="" decoding="async" />
+        <div class="shade" aria-hidden="true"></div>
     }
     <div class="copy" style="max-width: @(CopyMaxWidth)px">
         @if (!string.IsNullOrEmpty(Kicker))
@@ -23,10 +20,10 @@
 </aside>
 
 @code {
-    /// <summary>Panel colour shown behind / instead of the photo.</summary>
+    /// <summary>Solid panel colour: shown behind the photo, and instead of it when there is none.</summary>
     [Parameter] public string Background { get; set; } = "#6B4423";
-    [Parameter] public string? PhotoUrl { get; set; }
-    [Parameter] public string Caption { get; set; } = "";
+    /// <summary>Photo path, e.g. images/auth/login.jpg. Optional.</summary>
+    [Parameter] public string? Image { get; set; }
     [Parameter] public string? Kicker { get; set; }
     [Parameter, EditorRequired] public string Headline { get; set; } = "";
     [Parameter] public string Text { get; set; } = "";
@@ -36,17 +33,7 @@
     [Parameter] public string Basis { get; set; } = "480px";
     [Parameter] public string MinHeight { get; set; } = "360px";
 
-    private string PanelStyle
-    {
-        get
-        {
-            var style = $"background-color: {Background}; flex: 1 1 {Basis}; min-height: {MinHeight};";
-            if (!string.IsNullOrEmpty(PhotoUrl))
-            {
-                // Darken the photo so the cream text keeps at least 4.5:1 contrast.
-                style += $" background-image: linear-gradient(rgba(43,29,20,0.25), rgba(43,29,20,0.7)), url('{PhotoUrl}');";
-            }
-            return style;
-        }
-    }
+    private bool HasImage => !string.IsNullOrEmpty(Image) && Env.WebRootFileProvider.GetFileInfo(Image).Exists;
+
+    private string PanelStyle => $"background-color: {Background}; flex: 1 1 {Basis}; min-height: {MinHeight};";
 }

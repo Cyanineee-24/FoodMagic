@@ -1,24 +1,33 @@
 .photo {
+    position: relative;
+    overflow: hidden;
     color: var(--cream);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 48px;
     box-sizing: border-box;
-    background-size: cover;
-    background-position: center;
 }
 
-.caption {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: rgba(251, 246, 236, 0.85);
+.bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Dark at the bottom, where the headline is; clear at the top so the photo shows. */
+.shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(26, 16, 9, 0) 30%, rgba(26, 16, 9, 0.55) 60%, rgba(26, 16, 9, 0.85) 100%);
 }
 
 .copy {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 12px;

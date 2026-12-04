@@ -142,7 +142,8 @@
                             var on = selected.Contains(d.Recipe.Key);
                             var tooMuch = !on && d.Cost > 0 && d.Cost > Left;
                             <label class="dish @(on ? "on" : null) @(tooMuch ? "over" : null)">
-                                <div class="ph" style="@PhotoStyle(d.Recipe)">
+                                <div class="ph photo-box" style="background: @RecipeLook.ColourFor(d.Recipe.Name)">
+                                    <PhotoFill Url="@d.Recipe.PhotoUrl" />
                                     <input class="ck" type="checkbox" checked="@on" @onchange="() => Toggle(d.Recipe.Key)" aria-describedby="@($"dish-{d.Recipe.Key}")" />
                                     <span class="dsrc">@d.Recipe.SourceLabel</span>
                                 </div>
@@ -357,10 +358,6 @@
 
     private string MealOf(RecipeDetail r) =>
         RecipeLook.MealLabel(r.MealTypes.FirstOrDefault(meals.Contains) ?? r.MealTypes.FirstOrDefault() ?? "");
-
-    private static string PhotoStyle(RecipeDetail r) => r.PhotoUrl is { } url
-        ? $"background-image: url('{url}'); background-size: cover; background-position: center;"
-        : $"background: {RecipeLook.ColourFor(r.Name)};";
 
     public void Dispose()
     {

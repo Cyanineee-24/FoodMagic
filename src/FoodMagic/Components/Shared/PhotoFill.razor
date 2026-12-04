@@ -1,0 +1,20 @@
+@* A photo that covers its box (object-fit: cover). Put it inside an element with class "photo-box" and a
+   background colour: if there's no URL, or the file is missing or fails to load, the image is removed
+   (Blazor @onerror) and the colour shows instead. Used on interactive pages only. *@
+@if (!string.IsNullOrWhiteSpace(Url) && Url != failedUrl)
+{
+    <img @key="Url" class="photo-fill" src="@Url" alt="@Alt" loading="@(Eager ? "eager" : "lazy")" decoding="async"
+         @onerror="OnError" />
+}
+
+@code {
+    [Parameter] public string? Url { get; set; }
+    /// <summary>Empty (decorative) by default: cards already show the recipe name as text.</summary>
+    [Parameter] public string Alt { get; set; } = "";
+    [Parameter] public bool Eager { get; set; }
+
+    // Remembers which URL failed, so a card that is reused for another recipe tries its new photo.
+    private string? failedUrl;
+
+    private void OnError() => failedUrl = Url;
+}

@@ -67,15 +67,28 @@
             <input type="checkbox" @bind="cookNowOnly" />
             <span><b>Only what I can cook now</b><br /><span class="muted small">Hide recipes missing ingredients</span></span>
         </label>
-
-        <p class="muted small add-own">Have a family recipe? <a href="cook/add" class="link-strong">Add your own recipe</a></p>
     </aside>
 
     <section class="results" aria-label="Recipes" aria-busy="@(loading ? "true" : "false")">
-        @if (!string.IsNullOrWhiteSpace(Search))
-        {
-            <p class="searching">Recipes matching <b>“@Search.Trim()”</b> · <a href="cook" class="link-strong">Clear search</a></p>
-        }
+        <div class="results-head">
+            <div class="results-note">
+                @if (!string.IsNullOrWhiteSpace(Search))
+                {
+                    <p class="searching">Recipes matching <b>“@Search.Trim()”</b> · <a href="cook" class="link-strong">Clear search</a></p>
+                }
+                @if (!loading && loadError is null && results is { HiddenByDislikes: > 0 })
+                {
+                    <p class="hidden-line">
+                        @(results.HiddenByDislikes == 1 ? "1 recipe" : $"{results.HiddenByDislikes} recipes") @(showHidden ? "with" : "hidden because of") your dislikes@(showHidden ? " are shown" : "").
+                        <button type="button" class="link-button" @onclick="ToggleHiddenAsync">@(showHidden ? "Hide them" : "Show them")</button>
+                    </p>
+                }
+            </div>
+            <a class="btn add-recipe" href="cook/add">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                Add a recipe
+            </a>
+        </div>
 
         @if (loading)
         {
@@ -97,13 +110,6 @@
             @if (results.SpoonacularNotice is { } notice)
             {
                 <ErrorBanner Kind="info">@notice Showing <b>our recipes and your household's</b> only.</ErrorBanner>
-            }
-            @if (results.HiddenByDislikes > 0)
-            {
-                <p class="hidden-line">
-                    @(results.HiddenByDislikes == 1 ? "1 recipe" : $"{results.HiddenByDislikes} recipes") @(showHidden ? "with" : "hidden because of") your dislikes@(showHidden ? " are shown" : "").
-                    <button type="button" class="link-button" @onclick="ToggleHiddenAsync">@(showHidden ? "Hide them" : "Show them")</button>
-                </p>
             }
 
             @if (results.CookNow.Count > 0)
@@ -151,7 +157,7 @@
                 {
                     <EmptyState Title="@($"No matches for “{Search.Trim()}”")"
                                 Text="We searched our Filipino recipes and the online recipe library. Check the spelling, or add it yourself.">
-                        <a class="btn2" href="cook/add">Add your own recipe</a>
+                        <a class="btn2 btn2-sm" href="cook/add">Add a recipe</a>
                     </EmptyState>
                 }
                 else
@@ -166,6 +172,7 @@
                         {
                             <a class="btn" href="fridge">Update the fridge</a>
                         }
+                        <a class="btn2 btn2-sm" href="cook/add">Add a recipe</a>
                     </EmptyState>
                 }
             }

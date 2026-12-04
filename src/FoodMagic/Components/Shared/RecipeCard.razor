@@ -1,13 +1,9 @@
 @* A recipe on the Cook page (mockups/Cook.dc.html): photo, source, name, tagline or what's missing, facts. *@
 <article class="rc">
-    @if (Recipe.PhotoUrl is { } photo)
-    {
-        <div class="ph ph-img" style="background-image: url('@photo')"><span class="src">@Recipe.SourceLabel</span></div>
-    }
-    else
-    {
-        <div class="ph" style="background: @RecipeLook.ColourFor(Recipe.Name)"><span class="src">@Recipe.SourceLabel</span></div>
-    }
+    <div class="ph photo-box" style="background: @RecipeLook.ColourFor(Recipe.Name)">
+        <PhotoFill Url="@Recipe.PhotoUrl" />
+        <span class="src">@Recipe.SourceLabel</span>
+    </div>
     <div class="bd">
         <h3 class="rc-title"><a href="@Href">@Recipe.Name</a></h3>
         @if (Check.CanCookNow)

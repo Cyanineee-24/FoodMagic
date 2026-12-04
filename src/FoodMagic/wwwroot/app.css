@@ -87,6 +87,27 @@ button, input, select, textarea {
     border-radius: 6px;
 }
 
+/* Photos with a coloured fallback (see Components/Shared/PhotoFill.razor). The box keeps its background
+   colour; the image covers it, and is removed (Blazor @onerror) if it fails to load. Anything else in the box sits on top. */
+.photo-box {
+    position: relative;
+    overflow: hidden;
+}
+
+.photo-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+:where(.photo-box > :not(.photo-fill)) {
+    position: relative;
+    z-index: 1;
+}
+
 /* Blazor moves focus to the page heading after navigation (for screen readers); it isn't interactive, so no ring. */
 main:focus, main:focus-visible, h1:focus, h1:focus-visible {
     outline: none;
