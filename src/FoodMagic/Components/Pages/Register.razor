@@ -150,8 +150,11 @@
                 return;
             }
 
-            await AuthCookie.SignInAsync(HttpContext, result.Session!);
-            Nav.NavigateTo(result.HasHousehold ? "/" : JoinHousehold.Url(result.HouseholdError));
+            // The account and household are ready. End this first session and let them log in themselves,
+            // with their email already filled in. (No session means email confirmation is on: see above.)
+            await Auth.LogOutAsync(result.Session!);
+            await AuthCookie.SignOutAsync(HttpContext);
+            Nav.NavigateTo(Login.CreatedUrl(model.Email));
         }
         catch (Exception e)
         {

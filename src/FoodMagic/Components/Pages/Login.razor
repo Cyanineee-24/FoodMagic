@@ -39,7 +39,8 @@
         </div>
         <div>
             <label class="label" for="pw">Password</label>
-            <InputText class="input" id="pw" type="password" autocomplete="current-password" @bind-Value="Model.Password" aria-describedby="pw-error" />
+            <InputText class="input" id="pw" type="password" autocomplete="current-password" @bind-Value="Model.Password" aria-describedby="pw-error"
+                       autofocus="@(Created is not null && !string.IsNullOrEmpty(Model.Email))" />
             <ValidationMessage For="() => Model.Password" id="pw-error" />
         </div>
         <a href="forgot-password" class="link-sm" style="align-self: flex-end">Forgot password?</a>
@@ -58,19 +59,29 @@
     [SupplyParameterFromQuery(Name = "ReturnUrl")] private string? ReturnUrl { get; set; }
     [SupplyParameterFromQuery(Name = "confirmed")] private string? Confirmed { get; set; }
     [SupplyParameterFromQuery(Name = "loggedout")] private string? LoggedOut { get; set; }
+    [SupplyParameterFromQuery(Name = "created")] private string? Created { get; set; }
+    [SupplyParameterFromQuery(Name = "email")] private string? EmailParam { get; set; }
+
+    /// <summary>Where Register sends people after creating their account: the banner, with their email filled in.</summary>
+    public static string CreatedUrl(string email) => $"login?created=1&email={Uri.EscapeDataString(email.Trim())}";
 
     private EditContext editContext = default!;
     private ValidationMessageStore messages = default!;
     private string? formError;
 
     private string? Notice =>
-        Confirmed is not null ? "Email confirmed. Log in to finish setting up your household."
+        Created is not null ? "Account created, you can log in now."
+        : Confirmed is not null ? "Email confirmed. Log in to finish setting up your household."
         : LoggedOut is not null ? "You've logged out."
         : null;
 
     protected override void OnInitialized()
     {
-        Model ??= new LoginForm();
+        // First visit (not a submitted form): fill in the email Register passed along, if it looks like one.
+        Model ??= new LoginForm
+        {
+            Email = EmailParam is { Length: > 2 and <= 254 } e && e.Contains('@') ? e.Trim() : "",
+        };
         editContext = new EditContext(Model);
         messages = new ValidationMessageStore(editContext);
         editContext.OnFieldChanged += (_, e) => messages.Clear(e.FieldIdentifier);
