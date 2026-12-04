@@ -1,0 +1,6 @@
+.dish-thumb {
+    display: inline-block;
+    flex: none;
+    border-radius: 10px;
+    vertical-align: middle;
+}

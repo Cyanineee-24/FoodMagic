@@ -8,7 +8,7 @@ namespace FoodMagic.Services;
 /// Default prices (DTI SRP / DA market, seeded) and the household's own prices. The household's
 /// price wins. Reads and writes run as the signed-in user, so household prices stay in the household.
 /// </summary>
-public sealed class PriceService(CurrentUser currentUser, HouseholdService households)
+public sealed class PriceService(CurrentUser currentUser, HouseholdService households, IngredientCatalog catalog)
 {
     /// <summary>The price to use for every ingredient that has one, keyed by ingredient id.</summary>
     public async Task<IReadOnlyDictionary<long, EffectivePrice>> GetEffectiveAsync()
@@ -21,15 +21,20 @@ public sealed class PriceService(CurrentUser currentUser, HouseholdService house
             : client.From<HouseholdPrice>().Filter("household_id", Operator.Equals, me.Household.Id.ToString()).Get()
                 .ContinueWith(t => t.Result.Models);
         var membersTask = households.GetMembersAsync();
-        await Task.WhenAll(defaultsTask, ownTask, membersTask);
+        var ingredientsTask = catalog.GetAllAsync(client);
+        await Task.WhenAll(defaultsTask, ownTask, membersTask, ingredientsTask);
 
         var names = membersTask.Result.ToDictionary(m => m.Id, m => m.Name);
-        return Combine(defaultsTask.Result.Models, ownTask.Result, names);
+        return Combine(defaultsTask.Result.Models, ownTask.Result, names, ingredientsTask.Result.ToDictionary(i => i.Id));
     }
 
-    /// <summary>Household price wins; it uses the default's label when the quantity matches.</summary>
+    /// <summary>
+    /// Household price wins. Its label is the default's when the amount matches, otherwise the unit it was
+    /// set per ("1 head (40 g)", "250 g"), worked out from the ingredient.
+    /// </summary>
     public static IReadOnlyDictionary<long, EffectivePrice> Combine(
-        IEnumerable<DefaultPrice> defaults, IEnumerable<HouseholdPrice> own, IReadOnlyDictionary<Guid, string> memberNames)
+        IEnumerable<DefaultPrice> defaults, IEnumerable<HouseholdPrice> own, IReadOnlyDictionary<Guid, string> memberNames,
+        IReadOnlyDictionary<long, Ingredient>? ingredients = null)
     {
         var result = defaults.ToDictionary(d => d.IngredientId, d => new EffectivePrice(
             d.IngredientId, d.PricePhp, d.PerQuantity, d.PerLabel, EffectivePrice.ParseSource(d.Source), d));
@@ -37,9 +42,7 @@ public sealed class PriceService(CurrentUser currentUser, HouseholdService house
         foreach (var h in own)
         {
             result.TryGetValue(h.IngredientId, out var existing);
-            var label = existing is not null && existing.PerQuantity == h.PerQuantity
-                ? existing.PerLabel
-                : UnitService.Number(h.PerQuantity);
+            var label = PriceUnits.LabelFor(h.PerQuantity, ingredients?.GetValueOrDefault(h.IngredientId), existing?.Default);
             var setBy = h.UpdatedBy is { } by && memberNames.TryGetValue(by, out var n)
                 ? n.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
                 : null;

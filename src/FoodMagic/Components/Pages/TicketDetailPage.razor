@@ -73,14 +73,17 @@
                     @foreach (var d in ticket.Dishes)
                     {
                         <li class="dish">
-                            @if (d.Key is { } key)
-                            {
-                                <a href="@($"cook/recipe/{key}?people={d.People}")" class="link-strong">@d.Name</a>
-                            }
-                            else
-                            {
-                                <b>@d.Name</b>
-                            }
+                            <span class="dish-main">
+                                <DishThumb Name="@d.Name" Url="@(d.Key is { } k ? photos.GetValueOrDefault(k) : null)" />
+                                @if (d.Key is { } key)
+                                {
+                                    <a href="@($"cook/recipe/{key}?people={d.People}")" class="link-strong">@d.Name</a>
+                                }
+                                else
+                                {
+                                    <b>@d.Name</b>
+                                }
+                            </span>
                             <span class="muted small">@(d.MealType is { } m ? RecipeLook.MealLabel(m) : "")</span>
                         </li>
                     }
@@ -156,6 +159,7 @@
     [Parameter] public Guid Id { get; set; }
 
     private TicketSummary? ticket;
+    private IReadOnlyDictionary<RecipeKey, string> photos = new Dictionary<RecipeKey, string>();
     private IReadOnlyDictionary<long, Ingredient> ingredients = new Dictionary<long, Ingredient>();
     private bool loading = true;
     private string? loadError;
@@ -183,6 +187,7 @@
         try
         {
             ticket = await Grocery.GetTicketAsync(Id);
+            photos = ticket is null ? photos : await Grocery.GetDishPhotosAsync([ticket]);
             ingredients = await Grocery.GetIngredientsAsync();
         }
         catch (SessionExpiredException)

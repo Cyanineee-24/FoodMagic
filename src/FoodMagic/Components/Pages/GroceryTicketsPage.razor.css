@@ -125,3 +125,34 @@ tbody tr {
 tbody tr:hover {
     background: #FDFBF6;
 }
+
+/* Dish photos: a strip on active ticket cards, a small stack in the archived table. */
+.dish-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.more-dishes {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-2);
+    padding-left: 2px;
+}
+
+.dish-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.thumbs {
+    display: inline-flex;
+}
+
+.thumbs ::deep .dish-thumb + .dish-thumb {
+    margin-left: -8px;
+    box-shadow: 0 0 0 2px var(--white);
+}

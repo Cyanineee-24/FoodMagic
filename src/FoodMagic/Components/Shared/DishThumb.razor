@@ -1,0 +1,11 @@
+@* A small square dish photo for ticket pages, with the recipe's coloured block as the fallback.
+   Decorative: the dish name is always shown as text next to it. *@
+<span class="dish-thumb photo-box" style="background: @RecipeLook.ColourFor(Name); width: @(Size)px; height: @(Size)px" aria-hidden="true">
+    <PhotoFill Url="@Url" />
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public int Size { get; set; } = 48;
+}

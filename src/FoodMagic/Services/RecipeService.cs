@@ -188,6 +188,42 @@ public sealed class RecipeService(
     }
 
     /// <summary>The fridge as a lookup, for checking one recipe.</summary>
+    /// <summary>
+    /// Photo URLs for several recipes at once (ticket pages). Our recipes come from one query; Spoonacular
+    /// ones only from the cache, so this never spends API quota. Recipes without a photo are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<RecipeKey, string>> GetPhotoUrlsAsync(IEnumerable<RecipeKey> keys)
+    {
+        var wanted = keys.Distinct().ToList();
+        var result = new Dictionary<RecipeKey, string>();
+        if (wanted.Count == 0) return result;
+
+        var client = await currentUser.GetClientAsync();
+        var ownIds = wanted.Where(k => k.Source == RecipeSource.Own).Select(k => (object)k.Id.ToString(CultureInfo.InvariantCulture)).ToList();
+        if (ownIds.Count > 0)
+        {
+            var rows = await client.From<Recipe>().Filter("id", Operator.In, ownIds).Get();   // Row Level Security: built-in + ours
+            foreach (var r in rows.Models)
+            {
+                if (RecipeImages.UrlFor(r.ImageUrl, string.IsNullOrEmpty(r.PhotoPath) ? null : PublicUrl(PhotoBucket, r.PhotoPath)) is { } url)
+                {
+                    result[new RecipeKey(RecipeSource.Own, r.Id)] = url;
+                }
+            }
+        }
+
+        foreach (var key in wanted.Where(k => k.Source == RecipeSource.Spoonacular))
+        {
+            if (await cache.GetAsync(client, key.Id) is { } json
+                && json.TryGetProperty("image", out var image) && image.ValueKind == System.Text.Json.JsonValueKind.String
+                && RecipeImages.UrlFor(image.GetString(), null) is { } url)
+            {
+                result[key] = url;
+            }
+        }
+        return result;
+    }
+
     public async Task<IReadOnlyDictionary<long, FridgeRow>> GetFridgeAsync() =>
         (await fridge.GetItemsAsync()).ToDictionary(r => r.IngredientId);
 

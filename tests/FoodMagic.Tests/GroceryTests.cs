@@ -215,6 +215,62 @@ public class PriceCombineTests
     }
 }
 
+public class PriceUnitTests
+{
+    private static readonly Ingredient Garlic = new()
+    {
+        Id = 33, Name = "Garlic", BaseUnit = "g", DisplayUnit = "head", GramsPerDisplayUnit = 40,
+        Units = [new("kg", 1000), new("head", 40), new("clove", 5)],
+    };
+    private static readonly DefaultPrice GarlicDa = new() { IngredientId = 33, PricePhp = 140, PerQuantity = 1000, PerLabel = "1 kg", Source = "DA_MARKET" };
+    private static readonly DefaultPrice MixDti = new() { IngredientId = 20, PricePhp = 25, PerQuantity = 22, PerLabel = "22 g pack", Source = "DTI_SRP" };
+
+    [Fact]
+    public void Choices_start_with_the_default_then_market_amounts_then_counting_units()
+    {
+        var labels = PriceUnits.For(Garlic, GarlicDa).Select(u => u.Label);
+        Assert.Equal(["1 kg", "500 g", "250 g", "1 clove (5 g)", "1 head (40 g)"], labels);   // "1 kg" once, no "1 kg" from the units list
+    }
+
+    [Fact]
+    public void Spoons_and_cups_are_not_offered()
+    {
+        var oil = new Ingredient { BaseUnit = "ml", Units = [new("L", 1000), new("tbsp", 15), new("cup", 240)] };
+        Assert.Equal(["1 L", "500 ml"], PriceUnits.For(oil, null).Select(u => u.Label));
+        Assert.Equal(["1 pc"], PriceUnits.For(new Ingredient { BaseUnit = "pc", Units = [] }, null).Select(u => u.Label));
+    }
+
+    [Theory]
+    [InlineData(1000, "1 kg")]
+    [InlineData(40, "1 head (40 g)")]
+    [InlineData(250, "250 g")]
+    [InlineData(300, "300 g")]     // not one of the choices
+    public void Labels(decimal perQuantity, string expected) => Assert.Equal(expected, PriceUnits.LabelFor(perQuantity, Garlic, GarlicDa));
+
+    [Fact]
+    public void A_household_price_per_head_is_labelled_and_bought_by_the_head()
+    {
+        var own = new HouseholdPrice { IngredientId = 33, PricePhp = 25, PerQuantity = 40 };
+        var price = PriceService.Combine([GarlicDa], [own], new Dictionary<Guid, string>(), new Dictionary<long, Ingredient> { [33] = Garlic })[33];
+
+        Assert.Equal("1 head (40 g)", price.PerLabel);
+        Assert.False(GroceryMath.IsSoldLoose(price));
+        Assert.Equal((120m, 75m), GroceryMath.PriceFor(100, price));      // 100 g needed: 3 whole heads at ₱25
+    }
+
+    [Fact]
+    public void A_household_price_per_kg_on_a_packed_item_is_bought_by_weight()
+    {
+        var own = new HouseholdPrice { IngredientId = 20, PricePhp = 900, PerQuantity = 1000 };
+        var mix = new Ingredient { Id = 20, Name = "Sinigang mix", BaseUnit = "g", DisplayUnit = "pack", GramsPerDisplayUnit = 22, Units = [new("kg", 1000), new("pack", 22)] };
+        var price = PriceService.Combine([MixDti], [own], new Dictionary<Guid, string>(), new Dictionary<long, Ingredient> { [20] = mix })[20];
+
+        Assert.Equal("1 kg", price.PerLabel);
+        Assert.True(GroceryMath.IsSoldLoose(price));
+        Assert.Equal((44m, 40m), GroceryMath.PriceFor(44, price));        // ₱39.60 rounded up to the peso
+    }
+}
+
 public class GroceryQueryTests
 {
     [Fact]

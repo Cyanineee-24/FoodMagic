@@ -179,6 +179,22 @@ public sealed class GroceryService(
         return (response.Content ?? "").Trim().Trim('"');
     }
 
+    /// <summary>
+    /// Photos for the dishes on these tickets, by recipe. Photos are a nice-to-have: if loading them fails,
+    /// this returns none and the pages show their coloured blocks.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<RecipeKey, string>> GetDishPhotosAsync(IEnumerable<TicketSummary> tickets)
+    {
+        try
+        {
+            return await recipes.GetPhotoUrlsAsync(tickets.SelectMany(t => t.Dishes).Select(d => d.Key).OfType<RecipeKey>());
+        }
+        catch (Exception e) when (e is not SessionExpiredException)
+        {
+            return new Dictionary<RecipeKey, string>();
+        }
+    }
+
     public async Task<TicketSummary?> GetTicketAsync(Guid id) =>
         (await GetTicketsAsync()).FirstOrDefault(t => t.Ticket.Id == id);
 

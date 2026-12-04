@@ -18,10 +18,16 @@ public static partial class GroceryMath
 
     /// <summary>
     /// For a price: DTI SRP items are packaged goods (a "500 g" pack of noodles), so always whole packs.
-    /// A household's own price follows the default it replaces. Otherwise the label decides.
+    /// A household's own price for the same amount follows the default it replaces; one set per its own
+    /// amount follows that unit ("1 kg" by weight, "1 head (40 g)" whole heads). Otherwise the label decides.
     /// </summary>
     public static bool IsSoldLoose(EffectivePrice price)
     {
+        if (price.Source == PriceSource.Household && price.Default is { } own && own.PerQuantity != price.PerQuantity)
+        {
+            return IsSoldLoose(price.PerLabel);
+        }
+
         var source = price.Source == PriceSource.Household && price.Default is { } d
             ? EffectivePrice.ParseSource(d.Source)
             : price.Source;

@@ -72,6 +72,16 @@
                                         <span class="st shopping">Shopping</span>
                                     }
                                 </div>
+                                <div class="dish-strip">
+                                    @foreach (var d in t.Dishes.Take(MaxThumbs))
+                                    {
+                                        <DishThumb Name="@d.Name" Url="@(d.Key is { } k ? photos.GetValueOrDefault(k) : null)" Size="40" />
+                                    }
+                                    @if (t.Dishes.Count > MaxThumbs)
+                                    {
+                                        <span class="more-dishes" aria-hidden="true">+@(t.Dishes.Count - MaxThumbs)</span>
+                                    }
+                                </div>
                                 <p class="secondary" style="margin: 0">@string.Join(", ", t.Dishes.Select(d => d.Name))</p>
                                 <p class="muted meta">@ItemsText(t) · @Money.Peso(t.Planned) of @Money.Peso(t.Ticket.Budget) · made by @(t.MadeBy ?? "someone"), @PhTime.ShortDate(t.Ticket.CreatedAt, DateTimeOffset.UtcNow)</p>
                                 <div class="actions">
@@ -108,7 +118,17 @@
                                     {
                                         <tr>
                                             <td><a href="@($"grocery/tickets/{t.Ticket.Id}")" class="link-strong" style="text-decoration: underline">@t.Ticket.Name</a></td>
-                                            <td>@t.Dishes.Count</td>
+                                            <td>
+                                                <span class="dish-cell">
+                                                    <span class="thumbs">
+                                                        @foreach (var d in t.Dishes.Take(3))
+                                                        {
+                                                            <DishThumb Name="@d.Name" Url="@(d.Key is { } k ? photos.GetValueOrDefault(k) : null)" Size="32" />
+                                                        }
+                                                    </span>
+                                                    @t.Dishes.Count
+                                                </span>
+                                            </td>
                                             <td>@(t.Ticket.ArchivedAt is { } at ? PhTime.ShortDate(at, DateTimeOffset.UtcNow) : "—")</td>
                                             <td class="num">@Money.Peso(t.Spent)</td>
                                         </tr>
@@ -126,7 +146,9 @@
 @code {
     [SupplyParameterFromQuery(Name = "saved")] private string? Saved { get; set; }
 
+    private const int MaxThumbs = 5;
     private List<TicketSummary> tickets = [];
+    private IReadOnlyDictionary<RecipeKey, string> photos = new Dictionary<RecipeKey, string>();
     private string tab = "active";
     private bool loading = true;
     private string? loadError;
@@ -143,6 +165,7 @@
         try
         {
             tickets = [.. await Grocery.GetTicketsAsync()];
+            photos = await Grocery.GetDishPhotosAsync(tickets);
         }
         catch (SessionExpiredException)
         {

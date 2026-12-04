@@ -78,6 +78,9 @@ public static class UnitService
 
     private static readonly HashSet<string> Measures = new(StringComparer.OrdinalIgnoreCase) { "g", "kg", "ml", "L", "tsp", "tbsp", "cup", "pc" };
 
+    /// <summary>True for units that count things (head, clove, piece, pack), false for g, kg, ml, L, pc and spoons/cups.</summary>
+    public static bool IsCountUnit(string name) => !Measures.Contains(name);
+
     /// <summary>
     /// The units an amount of this ingredient can be entered in, smallest first, base unit first:
     /// garlic → g, clove, head, kg. Comes from ingredient_units; if that wasn't loaded,

@@ -91,18 +91,34 @@
                                 <td class="num">
                                     @if (isEditing)
                                     {
-                                        <label class="edit">
-                                            <span aria-hidden="true">₱</span>
-                                            <input @ref="editInput" class="input price-input" type="text" inputmode="decimal" autocomplete="off"
-                                                   aria-label="@($"Your price for {row.Name.ToLowerInvariant()} per {PerLabel(row, price)}")"
-                                                   @bind="editText" @bind:event="oninput" @onkeydown="e => OnEditKeyAsync(e, row)"
-                                                   aria-invalid="@(editError is null ? null : "true")" aria-describedby="edit-error" />
-                                        </label>
+                                        <div class="edit">
+                                            <label class="edit-price">
+                                                <span aria-hidden="true">₱</span>
+                                                <input @ref="editInput" class="input price-input" type="text" inputmode="decimal" autocomplete="off"
+                                                       aria-label="@($"Your price for {row.Name.ToLowerInvariant()}, in pesos")"
+                                                       @bind="editText" @bind:event="oninput" @onkeydown="e => OnEditKeyAsync(e, row)"
+                                                       aria-invalid="@(editError is null ? null : "true")" aria-describedby="edit-error" />
+                                            </label>
+                                            <label class="edit-per">
+                                                <span>per</span>
+                                                <select class="input per-select" aria-label="@($"Price is per what amount of {row.Name.ToLowerInvariant()}")" @bind="editPer">
+                                                    @foreach (var unit in PriceUnits.For(row, def))
+                                                    {
+                                                        <option value="@Key(unit.PerQuantity)">@unit.Label</option>
+                                                    }
+                                                </select>
+                                            </label>
+                                        </div>
                                         <FieldMessage Id="edit-error" Text="@editError" />
                                     }
                                     else if (own)
                                     {
-                                        <b>@Money.Peso(price!.PricePhp)</b> <PriceTag Source="PriceSource.Household" SetBy="@price.SetBy" />
+                                        <b>@Money.Peso(price!.PricePhp)</b>
+                                        @if (def is null || price.PerQuantity != def.PerQuantity)
+                                        {
+                                            <span class="own-per">per @price.PerLabel</span>
+                                        }
+                                        <PriceTag Source="PriceSource.Household" SetBy="@price.SetBy" />
                                     }
                                     else
                                     {
@@ -172,6 +188,7 @@
 
     private long? editing;
     private string editText = "";
+    private string editPer = "";   // the chosen "per" amount, in base units (as text, for the dropdown)
     private string? editError;
     private ElementReference editInput;
     private bool focusEdit;
@@ -274,10 +291,13 @@
     {
         editing = row.Id;
         editText = price?.Source == PriceSource.Household ? UnitService.Number(price.PricePhp) : "";
+        editPer = Key(price?.Source == PriceSource.Household ? price.PerQuantity : PerQuantity(row, price));
         editError = null;
         actionError = null;
         focusEdit = true;
     }
+
+    private static string Key(decimal perQuantity) => perQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private void CancelEdit()
     {
@@ -305,8 +325,11 @@
         try
         {
             var price = prices.GetValueOrDefault(row.Id);
-            await Prices.SetAsync(row.Id, decimal.Round(value.Value, 2), PerQuantity(row, price));
-            status = $"Saved: {row.Name.ToLowerInvariant()} is {Money.Peso(value.Value)} per {PerLabel(row, price)} for your household.";
+            var per = decimal.TryParse(editPer, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var q) && q > 0
+                ? q
+                : PerQuantity(row, price);
+            await Prices.SetAsync(row.Id, decimal.Round(value.Value, 2), per);
+            status = $"Saved: {row.Name.ToLowerInvariant()} is {Money.Peso(value.Value)} per {PriceUnits.LabelFor(per, row, price?.Default)} for your household.";
             editing = null;
             prices = await Prices.GetEffectiveAsync();
         }
