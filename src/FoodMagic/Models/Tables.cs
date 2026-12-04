@@ -34,6 +34,10 @@ public sealed class Ingredient : BaseModel
     [Column("is_staple")] public bool IsStaple { get; set; }
     [Column("display_unit")] public string? DisplayUnit { get; set; }
     [Column("grams_per_display_unit")] public decimal? GramsPerDisplayUnit { get; set; }
+    /// <summary>Null for built-in ingredients; set for one a household added itself (only that household sees it).</summary>
+    [Column("household_id")] public Guid? HouseholdId { get; set; }
+
+    public bool IsHouseholdOwn => HouseholdId is not null;
 
     /// <summary>
     /// Extra units this ingredient can be entered in (from ingredient_units), not counting the base unit.

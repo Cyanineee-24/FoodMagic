@@ -199,7 +199,7 @@ public sealed class GroceryService(
         (await GetTicketsAsync()).FirstOrDefault(t => t.Ticket.Id == id);
 
     public async Task<IReadOnlyDictionary<long, Ingredient>> GetIngredientsAsync() =>
-        (await catalog.GetAllAsync(await currentUser.GetClientAsync())).ToDictionary(i => i.Id);
+        (await catalog.GetAllAsync(await currentUser.GetClientAsync(), (await households.GetMeAsync()).Household?.Id)).ToDictionary(i => i.Id);
 
     private static string FirstName(string name) =>
         name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;

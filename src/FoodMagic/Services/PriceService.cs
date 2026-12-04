@@ -21,7 +21,7 @@ public sealed class PriceService(CurrentUser currentUser, HouseholdService house
             : client.From<HouseholdPrice>().Filter("household_id", Operator.Equals, me.Household.Id.ToString()).Get()
                 .ContinueWith(t => t.Result.Models);
         var membersTask = households.GetMembersAsync();
-        var ingredientsTask = catalog.GetAllAsync(client);
+        var ingredientsTask = catalog.GetAllAsync(client, me.Household?.Id);
         await Task.WhenAll(defaultsTask, ownTask, membersTask, ingredientsTask);
 
         var names = membersTask.Result.ToDictionary(m => m.Id, m => m.Name);

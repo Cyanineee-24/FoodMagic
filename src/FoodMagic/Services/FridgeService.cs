@@ -13,7 +13,33 @@ namespace FoodMagic.Services;
 public sealed class FridgeService(CurrentUser currentUser, HouseholdService households, IngredientCatalog catalog)
 {
     public async Task<IReadOnlyList<Ingredient>> GetIngredientsAsync() =>
-        await catalog.GetAllAsync(await currentUser.GetClientAsync());
+        await catalog.GetAllAsync(await currentUser.GetClientAsync(), (await households.GetMeAsync()).Household?.Id);
+
+    /// <summary>
+    /// Adds an ingredient only this household sees (and its optional price), then returns it from the
+    /// refreshed list so the form can select it.
+    /// </summary>
+    public async Task<Ingredient> CreateIngredientAsync(NewIngredient ingredient)
+    {
+        var me = await households.GetMeAsync();
+        if (me.Household is null) throw new InvalidOperationException("You need a household to add ingredients.");
+
+        var client = await currentUser.GetClientAsync();
+        var response = await client.Rpc("create_household_ingredient", new Dictionary<string, object?>
+        {
+            ["p_name"] = ingredient.Name,
+            ["p_category"] = ingredient.Category,
+            ["p_base_unit"] = ingredient.BaseUnit,
+            ["p_price"] = ingredient.Price,
+            ["p_per_quantity"] = ingredient.PerQuantity,
+        });
+        var id = long.Parse((response.Content ?? "").Trim().Trim('"'), CultureInfo.InvariantCulture);
+
+        catalog.Invalidate(me.Household.Id);
+        var all = await catalog.GetAllAsync(client, me.Household.Id);
+        return all.FirstOrDefault(i => i.Id == id)
+            ?? throw new InvalidOperationException("The new ingredient was saved but couldn't be loaded. Reload the page.");
+    }
 
     /// <summary>Everything in the fridge, most recently updated first.</summary>
     public async Task<IReadOnlyList<FridgeRow>> GetItemsAsync()
@@ -25,7 +51,7 @@ public sealed class FridgeService(CurrentUser currentUser, HouseholdService hous
         var itemsTask = client.From<FridgeItem>()
             .Filter("household_id", Operator.Equals, me.Household.Id.ToString())
             .Get();
-        var ingredientsTask = catalog.GetAllAsync(client);
+        var ingredientsTask = catalog.GetAllAsync(client, me.Household.Id);
         var membersTask = households.GetMembersAsync();
         await Task.WhenAll(itemsTask, ingredientsTask, membersTask);
 

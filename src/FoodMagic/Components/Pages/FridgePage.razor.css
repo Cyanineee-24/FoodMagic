@@ -338,3 +338,75 @@ tr.out td b {
     margin: -8px 0 0;
     font-size: 14px;
 }
+
+/* ---- Add a new ingredient (household-only) ---- */
+.new-ing-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 14px;
+    text-align: left;
+    white-space: normal;
+}
+
+.new-ing {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    background: #FFFDF8;
+}
+
+.ni-title {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 18px;
+}
+
+.ni-help {
+    margin: 2px 0 0;
+    font-size: 14px;
+}
+
+/* The card and stack helpers line children up at the start; this form should fill the card. */
+.new-ing,
+.new-ing > * {
+    align-self: stretch;
+}
+
+.new-ing .input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.ni-price {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ni-price .input {
+    min-width: 0;
+    width: auto;
+}
+
+.ni-price #ni-price {
+    flex: 1 1 80px;
+}
+
+.ni-price #ni-per {
+    flex: 1 1 110px;
+}
+
+.ni-per-word {
+    color: var(--text-2);
+    font-size: 14px;
+}
+
+.ni-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}

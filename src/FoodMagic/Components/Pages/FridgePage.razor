@@ -140,7 +140,14 @@
                 {
                     @if (addResults.Count == 0)
                     {
-                        <p class="muted results-note">No ingredient called “@addSearch.Trim()”. Try another name, like “pechay” or “bok choy”.</p>
+                        <p class="muted results-note">No ingredient called “@addSearch.Trim()”. Try another name, like “pechay” or “bok choy”, or add it.</p>
+                        @if (!newOpen)
+                        {
+                            <button type="button" class="btn2 btn2-sm new-ing-btn" @onclick="OpenNew">
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                                Add “@NewIngredientRules.CleanName(addSearch)” as a new ingredient
+                            </button>
+                        }
                     }
                     else
                     {
@@ -151,7 +158,7 @@
                                 <li>
                                     <button type="button" class="res @(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => Pick(r)">
                                         <span class="res-name">@r.Name</span>
-                                        <span class="res-unit">@UnitService.UnitWord(r.BaseUnit)</span>
+                                        <span class="res-unit">@UnitService.UnitWord(r.BaseUnit)@(r.IsHouseholdOwn ? " · yours" : "")</span>
                                     </button>
                                 </li>
                             }
@@ -164,6 +171,64 @@
                     <p class="field-error">@pickError</p>
                 }
             </div>
+
+            @if (newOpen)
+            {
+                <section class="new-ing stack-12" aria-labelledby="ni-title">
+                    <div>
+                        <h3 id="ni-title" class="ni-title">New ingredient</h3>
+                        <p class="muted ni-help">Only your household sees it. You can set a price now or later on Household prices.</p>
+                    </div>
+                    <div>
+                        <label class="label" for="ni-name">Name</label>
+                        <input class="input" id="ni-name" type="text" maxlength="@NewIngredientRules.MaxName" autocomplete="off" @bind="newForm.Name"
+                               aria-invalid="@(newErrors.ContainsKey("name") ? "true" : null)" aria-describedby="ni-name-error" />
+                        <FieldMessage Id="ni-name-error" Text="@newErrors.GetValueOrDefault("name")" />
+                    </div>
+                    <div>
+                        <label class="label" for="ni-cat">Category</label>
+                        <select class="input" id="ni-cat" @bind="newForm.Category">
+                            @foreach (var c in FridgeView.Categories)
+                            {
+                                <option value="@c">@c</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="ni-unit">Measured in</label>
+                        <select class="input" id="ni-unit" value="@newForm.BaseUnit" @onchange="OnNewUnitChanged">
+                            <option value="g">Grams (g)</option>
+                            <option value="ml">Millilitres (ml)</option>
+                            <option value="pc">Pieces (pc)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <span class="label" id="ni-price-label">Price <span class="optional">(optional)</span></span>
+                        <div class="ni-price" role="group" aria-labelledby="ni-price-label">
+                            <span aria-hidden="true">₱</span>
+                            <input class="input" id="ni-price" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 85"
+                                   aria-label="Price in pesos" @bind="newForm.PriceText"
+                                   aria-invalid="@(newErrors.ContainsKey("price") ? "true" : null)" aria-describedby="ni-price-error" />
+                            <span class="ni-per-word">per</span>
+                            <select class="input" id="ni-per" aria-label="Price is per" @bind="newPerText">
+                                @foreach (var u in NewIngredientRules.PriceUnitsFor(newForm.BaseUnit))
+                                {
+                                    <option value="@u.PerQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture)">@u.Label</option>
+                                }
+                            </select>
+                        </div>
+                        <FieldMessage Id="ni-price-error" Text="@newErrors.GetValueOrDefault("price")" />
+                    </div>
+                    @if (newError is not null)
+                    {
+                        <ErrorBanner Title="Couldn't add it." Message="@newError" />
+                    }
+                    <div class="ni-actions">
+                        <button type="button" class="btn" @onclick="SaveNewAsync" disabled="@newSaving">@(newSaving ? "Adding…" : "Add ingredient")</button>
+                        <button type="button" class="link-button" @onclick="CloseNew" disabled="@newSaving">Cancel</button>
+                    </div>
+                </section>
+            }
 
             @if (selected is not null && rows.FirstOrDefault(r => r.IngredientId == selected.Id) is { } existing)
             {
@@ -248,6 +313,19 @@
     private string? addError;
 
     private FridgeRow? editing;
+
+    // "Add a new ingredient" form
+    private bool newOpen;
+    private NewIngredientForm newForm = new();
+    private Dictionary<string, string> newErrors = [];
+    private bool newSaving;
+    private string? newError;
+
+    private string newPerText
+    {
+        get => newForm.PerQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        set => newForm.PerQuantity = decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var q) ? q : newForm.PerQuantity;
+    }
     private TicketSummary? cart;
 
     private IReadOnlyList<FridgeRow> visible => FridgeView.Filter(rows, category, search);
@@ -375,6 +453,72 @@
         finally
         {
             adding = false;
+        }
+    }
+
+    // ---- New ingredient ----------------------------------------------------------------
+
+    private void OpenNew()
+    {
+        newForm = new NewIngredientForm { Name = NewIngredientRules.CleanName(addSearch) };
+        newErrors = [];
+        newError = null;
+        newOpen = true;
+    }
+
+    private void CloseNew()
+    {
+        newOpen = false;
+        newErrors = [];
+        newError = null;
+    }
+
+    private void OnNewUnitChanged(ChangeEventArgs e) => SetNewUnit(e.Value?.ToString() is { Length: > 0 } u ? u : "g");
+
+    private void SetNewUnit(string unit)
+    {
+        newForm.BaseUnit = unit;
+        newForm.PerQuantity = NewIngredientRules.PriceUnitsFor(unit)[0].PerQuantity;
+    }
+
+    private async Task SaveNewAsync()
+    {
+        newError = null;
+        // Already in the list (maybe under different capitals): just select it.
+        if (catalog is not null && NewIngredientRules.Existing(newForm.Name, catalog) is { } existing)
+        {
+            CloseNew();
+            Pick(existing);
+            status = $"{existing.Name} is already in the list, so it's selected.";
+            return;
+        }
+
+        var (value, errors) = NewIngredientRules.Validate(newForm);
+        newErrors = errors;
+        if (value is null) return;
+
+        newSaving = true;
+        try
+        {
+            var created = await Fridge.CreateIngredientAsync(value);
+            catalog = await Fridge.GetIngredientsAsync();
+            CloseNew();
+            Pick(created);
+            status = $"Added {created.Name} to your household's ingredients. Enter how much you have.";
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Adding a household ingredient failed");
+            newError = FriendlyErrors.For(e) == FriendlyErrors.Generic
+                ? "Check your connection. Nothing was lost, so you can try again."
+                : FriendlyErrors.For(e);
+        }
+        finally
+        {
+            newSaving = false;
         }
     }
 

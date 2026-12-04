@@ -73,7 +73,7 @@ public sealed class RecipeService(
     public async Task<CookResults> SearchAsync(CookQuery query, CancellationToken ct = default, bool includeSpoonacular = true)
     {
         var client = await currentUser.GetClientAsync();
-        var ingredients = await catalog.GetAllAsync(client);
+        var ingredients = await catalog.GetAllAsync(client, (await households.GetMeAsync()).Household?.Id);
         var fridgeRows = await fridge.GetItemsAsync();
         var fridgeById = fridgeRows.ToDictionary(r => r.IngredientId);
 
@@ -127,7 +127,7 @@ public sealed class RecipeService(
         IReadOnlyCollection<string> mealTypes, IReadOnlySet<long> leaveOut, CancellationToken ct = default)
     {
         var client = await currentUser.GetClientAsync();
-        var ingredients = await catalog.GetAllAsync(client);
+        var ingredients = await catalog.GetAllAsync(client, (await households.GetMeAsync()).Household?.Id);
         var ours = (await LoadOurRecipesAsync(client, ingredients, recipeId: null))
             .Where(r => r.MealTypes.Any(mealTypes.Contains)).ToList();
 
@@ -170,7 +170,7 @@ public sealed class RecipeService(
     public async Task<RecipeDetail?> GetAsync(RecipeKey key, CancellationToken ct = default)
     {
         var client = await currentUser.GetClientAsync();
-        var ingredients = await catalog.GetAllAsync(client);
+        var ingredients = await catalog.GetAllAsync(client, (await households.GetMeAsync()).Household?.Id);
 
         if (key.Source == RecipeSource.Own)
         {

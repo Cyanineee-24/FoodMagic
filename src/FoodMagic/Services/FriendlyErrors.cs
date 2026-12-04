@@ -42,6 +42,9 @@ public static class FriendlyErrors
     {
         GotrueException g => ForAuth(g),
         PostgrestException p when IsInvalidInviteCode(p) => InviteCode.NotFoundError,
+        PostgrestException p when Has(p, "INGREDIENT_EXISTS") => "There's already an ingredient with that name. Search for it instead.",
+        PostgrestException p when Has(p, "INGREDIENT_NAME_LENGTH") => "Use a name between 2 and 60 characters.",
+        PostgrestException p when Has(p, "INGREDIENT_BAD_PRICE") => "Enter a price in pesos, like 85, or leave it empty.",
         PostgrestException p when p.StatusCode == 429 => TooManyTries,
         HttpRequestException or TaskCanceledException => Offline,
         InvalidOperationException i when i.Message.Contains("not configured") => NotConfigured,
@@ -70,6 +73,9 @@ public static class FriendlyErrors
         if (e.Reason == AuthHint.Reason.UserAlreadyRegistered) return AlreadyRegistered;
         return Generic;
     }
+
+    private static bool Has(PostgrestException e, string code) =>
+        (e.Message + " " + e.Content).Contains(code, StringComparison.Ordinal);
 
     public static bool IsInvalidInviteCode(Exception e) =>
         e is PostgrestException && (e.Message + " " + (e as PostgrestException)?.Content).Contains("INVALID_INVITE_CODE", StringComparison.Ordinal);

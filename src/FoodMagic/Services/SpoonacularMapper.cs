@@ -36,6 +36,34 @@ public sealed class IngredientMatcher
         ["chili pepper"] = "Siling labuyo (bird's eye chili)", ["red chili"] = "Siling labuyo (bird's eye chili)",
         ["cornstarch"] = "Cornstarch", ["corn starch"] = "Cornstarch", ["corn"] = "Sweet corn",
         ["water"] = "Water", ["ice"] = "Ice", ["peanuts"] = "Peanuts",
+
+        // Synonyms for everyday Western ingredients. "A|B" means A, or B if A isn't in the list.
+        // Pasta shapes all count as our pasta ("Spaghetti (pasta)", called "Spaghetti" before migration 014).
+        ["pasta"] = "Spaghetti (pasta)|Spaghetti", ["spaghetti"] = "Spaghetti (pasta)|Spaghetti",
+        ["penne"] = "Spaghetti (pasta)|Spaghetti", ["fusilli"] = "Spaghetti (pasta)|Spaghetti",
+        ["rigatoni"] = "Spaghetti (pasta)|Spaghetti", ["linguine"] = "Spaghetti (pasta)|Spaghetti",
+        ["fettuccine"] = "Spaghetti (pasta)|Spaghetti", ["angel hair pasta"] = "Spaghetti (pasta)|Spaghetti",
+        ["macaroni"] = "Elbow macaroni|Spaghetti (pasta)|Spaghetti", ["elbow pasta"] = "Elbow macaroni|Spaghetti (pasta)|Spaghetti",
+        // Sauces that are really tomato sauce (checked before "pasta" so "pasta sauce" isn't read as pasta).
+        ["pasta sauce"] = "Tomato sauce", ["marinara sauce"] = "Tomato sauce", ["spaghetti sauce"] = "Tomato sauce",
+        ["diced tomatoes"] = "Tomato sauce", ["crushed tomatoes"] = "Tomato sauce", ["canned tomatoes"] = "Tomato sauce",
+        ["ketchup"] = "Tomato ketchup|Banana ketchup", ["catsup"] = "Tomato ketchup|Banana ketchup",
+        ["mayo"] = "Mayonnaise",
+        ["bread"] = "Loaf bread", ["white bread"] = "Loaf bread", ["sandwich bread"] = "Loaf bread",
+        ["breadcrumbs"] = "Bread crumbs", ["panko"] = "Bread crumbs",
+        ["sardines"] = "Canned sardines", ["tuna"] = "Canned tuna",
+        ["hot dog"] = "Hotdog", ["hot dogs"] = "Hotdog", ["frankfurter"] = "Hotdog", ["frankfurters"] = "Hotdog",
+        ["cream"] = "All-purpose cream", ["heavy cream"] = "All-purpose cream", ["whipping cream"] = "All-purpose cream",
+        ["heavy whipping cream"] = "All-purpose cream", ["table cream"] = "All-purpose cream", ["all purpose cream"] = "All-purpose cream",
+        ["cheddar"] = "Cheese", ["cheddar cheese"] = "Cheese", ["shredded cheese"] = "Cheese", ["grated cheese"] = "Cheese",
+        ["parmesan"] = "Parmesan cheese|Cheese", ["mozzarella"] = "Mozzarella cheese|Cheese",
+        ["yogurt"] = "Plain yogurt", ["greek yogurt"] = "Plain yogurt",
+        ["oats"] = "Rolled oats", ["oatmeal"] = "Rolled oats", ["old fashioned oats"] = "Rolled oats",
+        ["cinnamon"] = "Ground cinnamon", ["cumin"] = "Ground cumin", ["oregano"] = "Dried oregano", ["basil"] = "Dried basil",
+        ["bicarbonate of soda"] = "Baking soda",
+        ["lime"] = "Calamansi", ["lime juice"] = "Calamansi", ["lemon juice"] = "Lemon",
+        ["chicken broth"] = "Chicken broth cube", ["chicken stock"] = "Chicken broth cube",
+        ["beef broth"] = "Beef broth cube", ["beef stock"] = "Beef broth cube",
     };
 
     private readonly Dictionary<int, Ingredient> bySpoonacularId;
@@ -61,9 +89,14 @@ public sealed class IngredientMatcher
         }
         // Longest names first, so "sesame oil" wins over "oil" and "spring onion" over "onion".
         wordMatches.Sort((a, b) => b.Name.Length.CompareTo(a.Name.Length));
-        foreach (var (alias, target) in Aliases)
+        // Aliases come after real names, so an ingredient that exists (e.g. "Olive oil") wins over its alias.
+        // Only built-in ingredients are alias targets; a household's own ingredient matches by its name.
+        foreach (var (alias, targets) in Aliases)
         {
-            if (list.FirstOrDefault(i => i.Name == target) is { } t) byName.TryAdd(alias, t);
+            var target = targets.Split('|')
+                .Select(name => list.FirstOrDefault(i => i.Name == name && i.HouseholdId is null))
+                .FirstOrDefault(i => i is not null);
+            if (target is not null) byName.TryAdd(alias, target);
         }
     }
 
