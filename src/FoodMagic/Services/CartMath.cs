@@ -8,6 +8,16 @@ public sealed class CartChoice
     /// <summary>"bought", "not_bought", or null for not decided yet.</summary>
     public string? Status { get; set; }
     public string AmountText { get; set; } = "";
+
+    /// <summary>The unit the amount was typed in; null means the ingredient's base unit.</summary>
+    public UnitOption? Unit { get; set; }
+
+    /// <summary>True once the person typed in the box (changing the unit then keeps their number).</summary>
+    public bool Edited { get; set; }
+
+    /// <summary>The typed amount in the base unit, or null if it isn't a number.</summary>
+    public decimal? BaseAmount =>
+        UnitService.ParseAmount(AmountText) is { } a ? UnitService.ToBase(a, Unit ?? new UnitOption("", 1)) : null;
 }
 
 /// <summary>Cart check-in rules, kept out of the page so they can be unit tested.</summary>
@@ -42,14 +52,14 @@ public static class CartMath
                 continue;
             }
 
-            var amount = UnitService.ParseAmount(choice.AmountText);
+            var amount = choice.BaseAmount;
             if (amount is null or <= 0)
             {
                 errors[item.Id] = "Enter how much you bought, or mark it not bought.";
             }
             else if (amount > 1_000_000)
             {
-                errors[item.Id] = "That amount looks too big. Check it.";
+                errors[item.Id] = "That amount looks too big. Check the amount and unit.";
             }
             else
             {
@@ -60,14 +70,22 @@ public static class CartMath
     }
 
     /// <summary>
-    /// "2 packs" next to a "44 g" amount box, so packaged items read the same as the planned amount.
-    /// Null when there's no friendlier way to say it.
+    /// A friendlier reading of the amount box, shown after an "=" sign. Null when there is nothing to add.
+    /// Typed in the base unit: "44" g of sinigang mix → "2 packs"; "1500" g → "1.5 kg"; "130" g of garlic → "about 3 heads".
+    /// Typed in another unit: always the base amount, "3" heads → "120 g".
     /// </summary>
-    public static string? FriendlyHint(string amountText, Ingredient ingredient)
+    public static string? FriendlyHint(string amountText, Ingredient ingredient, UnitOption? unit = null)
     {
-        if (UnitService.ParseAmount(amountText) is not { } amount || amount <= 0) return null;
+        unit ??= UnitService.BaseOption(ingredient);
+        if (UnitService.ParseAmount(amountText) is not { } typed || typed <= 0) return null;
+        var amount = UnitService.ToBase(typed, unit);
+        var plain = $"{UnitService.Number(amount)} {ingredient.BaseUnit}";
+        if (unit.Factor != 1) return plain;
+
         var friendly = UnitService.Format(amount, ingredient);
-        return friendly == $"{UnitService.Number(amount)} {ingredient.BaseUnit}" ? null : friendly;
+        if (friendly == plain) return null;
+        // "130 g (about 3 heads)": the box already says 130 g, so only the part in brackets is new.
+        return friendly.StartsWith(plain + " (", StringComparison.Ordinal) ? friendly[(plain.Length + 2)..^1] : friendly;
     }
 
     /// <summary>"50 g less than needed" / "100 g more than needed", or null when it matches.</summary>

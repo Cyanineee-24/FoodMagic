@@ -178,12 +178,29 @@
                 </div>
                 <div>
                     <label class="label" for="unit">Unit</label>
-                    <input class="input unit-box" id="unit" type="text" readonly value="@(selected is null ? "—" : UnitService.UnitLabel(selected.BaseUnit))" />
+                    @if (selected is null)
+                    {
+                        <select class="input unit-box" id="unit" disabled aria-describedby="unit-help"><option>—</option></select>
+                        <p id="unit-help" class="sr-only">Choose an ingredient first; the units depend on it.</p>
+                    }
+                    else
+                    {
+                        <select class="input" id="unit" @bind="addUnit" @bind:after="() => amountError = null">
+                            @foreach (var option in UnitService.Options(selected))
+                            {
+                                <option value="@option.Name">@UnitService.OptionLabel(option, selected)</option>
+                            }
+                        </select>
+                    }
                 </div>
             </div>
             @if (amountError is not null)
             {
                 <p id="amt-error" class="field-error" style="margin-top: -8px">@amountError</p>
+            }
+            else if (selected is not null && UnitService.BaseHint(amountText, UnitService.Option(selected, addUnit), selected) is { } hint)
+            {
+                <p class="muted convert">@hint</p>
             }
 
             <label class="staple">
@@ -223,6 +240,7 @@
     private IReadOnlyList<Ingredient> addResults = [];
     private Ingredient? selected;
     private string amountText = "";
+    private string addUnit = "";
     private bool addStaple;
     private bool adding;
     private string? pickError;
@@ -304,6 +322,7 @@
     private void Pick(Ingredient ingredient)
     {
         selected = ingredient;
+        addUnit = ingredient.BaseUnit;
         addSearch = ingredient.Name;
         addResults = catalog is null ? [ingredient] : IngredientCatalog.Search(catalog, ingredient.Name);
         pickError = null;
@@ -316,9 +335,11 @@
     private async Task AddAsync()
     {
         pickError = selected is null ? "Choose an ingredient from the list." : null;
-        var amount = UnitService.ParseAmount(amountText);
-        amountError = amount is null || amount <= 0 ? "Enter an amount above 0, like 250."
-            : amount > 1_000_000 ? "That's more than a fridge can hold. Check the amount."
+        var typed = UnitService.ParseAmount(amountText);
+        var unit = selected is null ? null : UnitService.Option(selected, addUnit);
+        decimal? amount = typed is { } t && unit is not null ? UnitService.ToBase(t, unit) : typed;
+        amountError = typed is null || typed <= 0 || amount <= 0 ? "Enter an amount above 0, like 250."
+            : amount > 1_000_000 ? "That's more than a fridge can hold. Check the amount and unit."
             : null;
         if (pickError is not null || amountError is not null) return;
 
@@ -335,6 +356,7 @@
             addSearch = "";
             addResults = [];
             amountText = "";
+            addUnit = "";
             addStaple = false;
             category = null;
             search = "";

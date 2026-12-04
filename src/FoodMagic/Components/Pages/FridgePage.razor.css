@@ -254,7 +254,7 @@ tr.out td b {
 
 .amount-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);   /* the unit needs room for "head (40 g)" */
     gap: 12px;
 }
 
@@ -332,4 +332,9 @@ tr.out td b {
 
 .cart-banner:active, .ib:active {
     transform: scale(0.98);
+}
+
+.convert {
+    margin: -8px 0 0;
+    font-size: 14px;
 }

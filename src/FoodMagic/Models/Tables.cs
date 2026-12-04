@@ -34,6 +34,21 @@ public sealed class Ingredient : BaseModel
     [Column("is_staple")] public bool IsStaple { get; set; }
     [Column("display_unit")] public string? DisplayUnit { get; set; }
     [Column("grams_per_display_unit")] public decimal? GramsPerDisplayUnit { get; set; }
+
+    /// <summary>
+    /// Extra units this ingredient can be entered in (from ingredient_units), not counting the base unit.
+    /// Filled in by IngredientCatalog; null when not loaded, and UnitService then falls back to kg/L and the display unit.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore] public IReadOnlyList<UnitOption>? Units { get; set; }
+}
+
+/// <summary>One row of ingredient_units: "1 head of garlic = 40 g".</summary>
+[Table("ingredient_units")]
+public sealed class IngredientUnitRow : BaseModel
+{
+    [PrimaryKey("ingredient_id", true)] public long IngredientId { get; set; }
+    [PrimaryKey("unit_name", true)] public string UnitName { get; set; } = "";
+    [Column("to_base_factor")] public decimal ToBaseFactor { get; set; }
 }
 
 [Table("user_dislikes")]

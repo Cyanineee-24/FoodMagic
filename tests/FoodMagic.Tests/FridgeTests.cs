@@ -10,7 +10,10 @@ public class UnitServiceTests
     private static Ingredient Eggs() => new() { Name = "Eggs", BaseUnit = "pc" };
 
     [Theory]
-    [InlineData(1200, "1,200 g")]
+    [InlineData(1200, "1.2 kg")]
+    [InlineData(1000, "1 kg")]
+    [InlineData(1234, "1,234 g")]   // kg would need 3 decimals: keep the exact grams
+    [InlineData(999, "999 g")]
     [InlineData(0, "0 g")]
     [InlineData(12.5, "12.5 g")]
     [InlineData(0.333, "0.33 g")]
@@ -21,10 +24,115 @@ public class UnitServiceTests
     [InlineData(120, "3 heads")]
     [InlineData(40, "1 head")]
     [InlineData(100, "2½ heads")]
-    [InlineData(130, "130 g")]   // not a whole or half head: don't round it away
+    [InlineData(130, "130 g (about 3 heads)")]   // not a whole or half head: keep the grams, say roughly how many
     [InlineData(20, "20 g")]     // less than one head
     public void Friendly_units_only_when_they_fit(decimal q, string expected) =>
         Assert.Equal(expected, UnitService.Format(q, Garlic()));
+
+    // Garlic as migration 010 seeds it: head 40 g, clove 5 g, kg.
+    private static Ingredient SeededGarlic() => new()
+    {
+        Name = "Garlic", BaseUnit = "g", DisplayUnit = "head", GramsPerDisplayUnit = 40,
+        Units = [new("kg", 1000), new("head", 40), new("clove", 5)],
+    };
+
+    [Fact]
+    public void Options_list_the_base_unit_first_then_smallest_to_biggest()
+    {
+        var names = UnitService.Options(SeededGarlic()).Select(o => o.Name);
+        Assert.Equal(["g", "clove", "head", "kg"], names);
+    }
+
+    [Fact]
+    public void Options_fall_back_to_kg_l_and_the_display_unit_when_the_table_is_not_loaded()
+    {
+        Assert.Equal(["g", "head", "kg"], UnitService.Options(Garlic()).Select(o => o.Name));
+        Assert.Equal(["ml", "L"], UnitService.Options(new Ingredient { BaseUnit = "ml" }).Select(o => o.Name));
+        Assert.Equal(["pc"], UnitService.Options(Eggs()).Select(o => o.Name));
+        var onion = new Ingredient { Name = "White onion", BaseUnit = "g", DisplayUnit = "pc", GramsPerDisplayUnit = 150 };
+        Assert.Contains(UnitService.Options(onion), o => o is { Name: "piece", Factor: 150 });
+    }
+
+    [Fact]
+    public void An_empty_units_list_still_offers_the_base_unit()
+    {
+        Assert.Equal(["pc"], UnitService.Options(new Ingredient { BaseUnit = "pc", Units = [] }).Select(o => o.Name));
+    }
+
+    [Theory]
+    [InlineData(2.5, "kg", 2500)]
+    [InlineData(3, "head", 120)]
+    [InlineData(4, "clove", 20)]
+    [InlineData(250, "g", 250)]
+    [InlineData(1, "nonsense", 1)]   // unknown unit: treated as the base unit
+    public void Amounts_convert_to_the_base_unit(decimal typed, string unit, decimal expected) =>
+        Assert.Equal(expected, UnitService.ToBase(typed, UnitService.Option(SeededGarlic(), unit)));
+
+    [Fact]
+    public void Conversions_round_to_two_decimals()
+    {
+        Assert.Equal(16.67m, UnitService.ToBase(1.111m, new UnitOption("tbsp", 15)));
+    }
+
+    [Theory]
+    [InlineData(130, "130 g (about 3 heads)")]
+    [InlineData(120, "3 heads")]
+    [InlineData(20, "20 g (4 cloves)")]
+    [InlineData(22, "22 g (about 4 cloves)")]
+    [InlineData(2000, "2 kg")]                 // 50 heads is too many to count
+    [InlineData(800, "20 heads")]
+    [InlineData(3, "3 g")]
+    public void Friendly_display_uses_the_seeded_units(decimal q, string expected) =>
+        Assert.Equal(expected, UnitService.Format(q, SeededGarlic()));
+
+    [Fact]
+    public void Display_of_other_ingredients()
+    {
+        var onion = new Ingredient { Name = "White onion", BaseUnit = "g", DisplayUnit = "pc", GramsPerDisplayUnit = 150, Units = [new("kg", 1000), new("piece", 150)] };
+        Assert.Equal("2 pieces", UnitService.Format(300, onion));
+        Assert.Equal("1 kg (about 7 pieces)", UnitService.Format(1000, onion));
+        var oil = new Ingredient { Name = "Cooking oil", BaseUnit = "ml", Units = [new("L", 1000), new("tbsp", 15), new("cup", 240)] };
+        Assert.Equal("1.5 L", UnitService.Format(1500, oil));     // spoons and cups are not used to describe amounts
+        Assert.Equal("45 ml", UnitService.Format(45, oil));
+    }
+
+    [Theory]
+    [InlineData("1,500", "g", "kg", "1.5")]
+    [InlineData("1234", "g", "kg", "1.234")]
+    [InlineData("130", "g", "head", "3.25")]
+    [InlineData("2", "kg", "g", "2,000")]
+    [InlineData("abc", "g", "kg", "abc")]
+    public void Changing_the_unit_keeps_the_same_amount(string text, string from, string to, string expected)
+    {
+        var g = SeededGarlic();
+        Assert.Equal(expected, UnitService.Reexpress(text, UnitService.Option(g, from), UnitService.Option(g, to)));
+    }
+
+    [Fact]
+    public void Base_hint_only_for_other_units()
+    {
+        var g = SeededGarlic();
+        Assert.Equal("= 2,500 g", UnitService.BaseHint("2.5", UnitService.Option(g, "kg"), g));
+        Assert.Null(UnitService.BaseHint("250", UnitService.Option(g, "g"), g));
+        Assert.Null(UnitService.BaseHint("", UnitService.Option(g, "kg"), g));
+    }
+
+    [Fact]
+    public void Option_labels_show_the_conversion()
+    {
+        var g = SeededGarlic();
+        Assert.Equal(["g", "clove (5 g)", "head (40 g)", "kg"], UnitService.Options(g).Select(o => UnitService.OptionLabel(o, g)));
+    }
+
+    [Fact]
+    public void Steps_follow_the_chosen_unit()
+    {
+        var g = SeededGarlic();
+        Assert.Equal(40, UnitService.StepIn(UnitService.Option(g, "g"), g));
+        Assert.Equal(0.5m, UnitService.StepIn(UnitService.Option(g, "kg"), g));
+        Assert.Equal(1, UnitService.StepIn(UnitService.Option(g, "clove"), g));
+        Assert.Equal("1 clove", UnitService.StepLabelIn(UnitService.Option(g, "clove"), g));
+    }
 
     [Fact]
     public void Pieces_are_never_pluralised()

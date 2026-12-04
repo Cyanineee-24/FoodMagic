@@ -79,7 +79,7 @@
                                 <td>
                                     <b>@name</b>
                                     @if (pending && choice.Status == "bought" && ingredient is not null
-                                        && CartMath.Difference(item.QuantityNeeded, UnitService.ParseAmount(choice.AmountText), ingredient) is { } diff)
+                                        && CartMath.Difference(item.QuantityNeeded, choice.BaseAmount, ingredient) is { } diff)
                                     {
                                         <span class="note">@diff</span>
                                     }
@@ -92,17 +92,33 @@
                                 <td>
                                     @if (pending)
                                     {
-                                        <label class="amount">
-                                            <span class="sr-only">@name bought, in @UnitService.UnitWord(unit)</span>
-                                            <input class="amt" type="text" inputmode="decimal" autocomplete="off" value="@choice.AmountText"
-                                                   @oninput="e => OnAmount(item, e.Value?.ToString())" disabled="@(choice.Status == "not_bought")"
-                                                   aria-invalid="@(error is null ? null : "true")" aria-describedby="@(error is null ? null : $"err-{item.Id}")" />
-                                            <span aria-hidden="true">@unit</span>
-                                            @if (ingredient is not null && CartMath.FriendlyHint(choice.AmountText, ingredient) is { } friendly)
+                                        var off = choice.Status == NotBought;
+                                        <div class="amount">
+                                            <label>
+                                                <span class="sr-only">@name bought</span>
+                                                <input class="amt" type="text" inputmode="decimal" autocomplete="off" value="@choice.AmountText"
+                                                       @oninput="e => OnAmount(item, e.Value?.ToString())" disabled="@off"
+                                                       aria-invalid="@(error is null ? null : "true")" aria-describedby="@(error is null ? null : $"err-{item.Id}")" />
+                                            </label>
+                                            @if (ingredient is null)
                                             {
-                                                <span class="same">= @friendly</span>
+                                                <span>@unit</span>
                                             }
-                                        </label>
+                                            else
+                                            {
+                                                <select class="amt-unit" aria-label="@($"Unit for {name.ToLowerInvariant()}")" value="@(choice.Unit?.Name ?? unit)"
+                                                        @onchange="e => OnUnit(item, ingredient, e.Value?.ToString())" disabled="@off">
+                                                    @foreach (var option in UnitService.Options(ingredient))
+                                                    {
+                                                        <option value="@option.Name">@option.Name</option>
+                                                    }
+                                                </select>
+                                                @if (CartMath.FriendlyHint(choice.AmountText, ingredient, choice.Unit) is { } friendly)
+                                                {
+                                                    <span class="same">= @friendly</span>
+                                                }
+                                            }
+                                        </div>
                                     }
                                     else if (item.Status == "bought" && item.QuantityBought is { } b)
                                     {
@@ -228,8 +244,20 @@
     {
         var c = Choice(item);
         c.AmountText = text ?? "";
+        c.Edited = true;
         // Typing an amount means it was bought.
         if (c.Status is null && UnitService.ParseAmount(c.AmountText) is > 0) c.Status = "bought";
+        errors.Remove(item.Id);
+    }
+
+    // A pre-filled amount is converted ("1,500" g → "1.5" kg); a number the person typed is kept ("2" → 2 kg).
+    private void OnUnit(GroceryTicketItem item, Ingredient ingredient, string? name)
+    {
+        var c = Choice(item);
+        var from = c.Unit ?? UnitService.BaseOption(ingredient);
+        var to = UnitService.Option(ingredient, name);
+        if (!c.Edited) c.AmountText = UnitService.Reexpress(c.AmountText, from, to);
+        c.Unit = to;
         errors.Remove(item.Id);
     }
 

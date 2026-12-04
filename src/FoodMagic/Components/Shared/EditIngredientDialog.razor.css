@@ -57,9 +57,14 @@
 }
 
 .unit {
+    width: auto;
+    flex: none;
+    min-width: 76px;
+    max-width: 120px;
     font-weight: 700;
     color: var(--text-2);
-    min-width: 24px;
+    padding-left: 10px;
+    padding-right: 6px;
 }
 
 .staple-box {

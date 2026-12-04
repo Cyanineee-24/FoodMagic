@@ -69,9 +69,42 @@ public class CartTests
         var malunggay = new Ingredient { Name = "Malunggay", BaseUnit = "g", DisplayUnit = "bundle", GramsPerDisplayUnit = 100 };
         Assert.Equal("2 packs", CartMath.FriendlyHint("44", mix));
         Assert.Equal("1 bundle", CartMath.FriendlyHint("100", malunggay));
-        Assert.Null(CartMath.FriendlyHint("30", mix));                                    // not a whole or half pack
+        Assert.Equal("about 1 pack", CartMath.FriendlyHint("30", mix));                  // not a whole or half pack: roughly
         Assert.Null(CartMath.FriendlyHint("700", new Ingredient { BaseUnit = "g" }));     // nothing friendlier
         Assert.Null(CartMath.FriendlyHint("abc", mix));
+    }
+
+    [Fact]
+    public void Hints_for_amounts_typed_in_other_units()
+    {
+        var garlic = new Ingredient { Name = "Garlic", BaseUnit = "g", DisplayUnit = "head", GramsPerDisplayUnit = 40, Units = [new("kg", 1000), new("head", 40), new("clove", 5)] };
+        Assert.Equal("120 g", CartMath.FriendlyHint("3", garlic, new UnitOption("head", 40)));
+        Assert.Equal("1.5 kg", CartMath.FriendlyHint("1500", garlic));
+        Assert.Equal("about 3 heads", CartMath.FriendlyHint("130", garlic));
+    }
+
+    [Fact]
+    public void Bought_amounts_are_sent_in_the_base_unit()
+    {
+        var item = new GroceryTicketItem { Id = 1, Included = true, Status = "pending", QuantityNeeded = 500 };
+        var choices = new Dictionary<long, CartChoice>
+        {
+            [1] = new() { Status = "bought", AmountText = "1.5", Unit = new UnitOption("kg", 1000) },
+        };
+        var (send, errors) = CartMath.Validate([item], choices);
+        Assert.Empty(errors);
+        Assert.Equal(1500m, send.Single().Amount);
+    }
+
+    [Fact]
+    public void Too_big_is_checked_after_converting()
+    {
+        var item = new GroceryTicketItem { Id = 1, Included = true, Status = "pending", QuantityNeeded = 500 };
+        var choices = new Dictionary<long, CartChoice>
+        {
+            [1] = new() { Status = "bought", AmountText = "2000", Unit = new UnitOption("kg", 1000) },
+        };
+        Assert.Contains(1L, CartMath.Validate([item], choices).Errors.Keys);
     }
 
     [Fact]

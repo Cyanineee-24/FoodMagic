@@ -19,3 +19,6 @@ public sealed record FridgeRow(
 
 /// <summary>A category chip on the Fridge page: "Produce 9".</summary>
 public sealed record CategoryCount(string Category, int Count);
+
+/// <summary>A unit someone can type an amount in: its name and how many base units (g, ml or pc) one of it is.</summary>
+public sealed record UnitOption(string Name, decimal Factor);

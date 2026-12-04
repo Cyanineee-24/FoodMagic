@@ -7,7 +7,7 @@ namespace FoodMagic.Services;
 /// The shared ingredient list (about 150 rows, the same for everyone). Loaded once and kept for
 /// 10 minutes, so searching it is instant and needs no database call per keystroke.
 /// </summary>
-public sealed class IngredientCatalog(TimeProvider clock)
+public sealed class IngredientCatalog(TimeProvider clock, ILogger<IngredientCatalog> logger)
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -25,7 +25,13 @@ public sealed class IngredientCatalog(TimeProvider clock)
         {
             if (all is not null && clock.GetUtcNow() - loadedAt < Lifetime) return all;
 
+            var unitsTask = LoadUnitsAsync(client);
             var result = await client.From<Ingredient>().Order("name", Ordering.Ascending).Get();
+            var units = await unitsTask;
+            foreach (var ingredient in result.Models)
+            {
+                if (units is not null) ingredient.Units = units.GetValueOrDefault(ingredient.Id) ?? [];
+            }
             all = result.Models;
             byId = all.ToDictionary(i => i.Id);
             loadedAt = clock.GetUtcNow();
@@ -34,6 +40,26 @@ public sealed class IngredientCatalog(TimeProvider clock)
         finally
         {
             gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// The extra units per ingredient (ingredient_units). Null if the table can't be read (e.g. migration 010
+    /// not run yet): ingredients then fall back to kg/L and their display unit, so the app keeps working.
+    /// </summary>
+    private async Task<Dictionary<long, IReadOnlyList<UnitOption>>?> LoadUnitsAsync(Supabase.Client client)
+    {
+        try
+        {
+            var rows = await client.From<IngredientUnitRow>().Get();
+            return rows.Models
+                .GroupBy(r => r.IngredientId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<UnitOption>)g.Select(r => new UnitOption(r.UnitName, r.ToBaseFactor)).ToList());
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Could not load ingredient units; using the default kg/L units");
+            return null;
         }
     }
 

@@ -70,6 +70,38 @@ td .field-error {
     white-space: nowrap;
 }
 
+.amount label {
+    display: contents;
+}
+
+.amt-unit {
+    height: 44px;
+    min-width: 64px;
+    border-radius: 10px;
+    border: 1px solid var(--border-input);
+    background: var(--white);
+    padding: 0 6px 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: border-color 0.15s ease-out;
+}
+
+.amt-unit:hover:not(:disabled) {
+    border-color: var(--text-muted);
+}
+
+.amt-unit:focus {
+    border-color: var(--green);
+}
+
+.amt-unit:disabled {
+    background: var(--border-row);
+    color: var(--text-muted);
+    cursor: default;
+}
+
 .same {
     font-size: 13px;
     color: var(--text-muted);
@@ -266,7 +298,7 @@ td {
 
     tr {
         display: grid;
-        grid-template-columns: auto 1fr;
+        grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
         gap: 8px 12px;
         padding: 14px 16px;
@@ -276,6 +308,17 @@ td {
     td {
         padding: 0;
         border: 0;
+        min-width: 0;
+    }
+
+    /* Amount, unit and the "= 2,000 g" hint wrap instead of pushing the row wider. */
+    .amount {
+        flex-wrap: wrap;
+        white-space: normal;
+    }
+
+    .amt {
+        width: 84px;
     }
 
     td:nth-child(1),

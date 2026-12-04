@@ -31,23 +31,133 @@ public static class UnitService
     };
 
     /// <summary>
-    /// "1,200 g", "6 pc", or the friendly unit when the amount is a whole or half number of them
-    /// ("3 heads", "1½ bundles"). Anything else stays in the base unit so nothing is rounded away.
+    /// A friendly way to say an amount, for showing it back:
+    /// "3 heads" when it is a whole or half number (up to 20) of the ingredient's own unit;
+    /// otherwise the amount, in kg/L from 1,000 g/ml up, plus roughly how many pieces that is:
+    /// "1 kg", "1.25 kg", "130 g (about 3 heads)", "300 g (2 pieces)". Display only; nothing stored changes.
     /// </summary>
     public static string Format(decimal quantity, Ingredient ingredient)
     {
-        if (ingredient.DisplayUnit is { Length: > 0 } unit && ingredient.GramsPerDisplayUnit is > 0 && quantity > 0)
+        if (quantity <= 0) return $"0 {ingredient.BaseUnit}";
+
+        // Counting stops being friendly past about 20 ("37½ heads"): then it's just kg / grams.
+        var counts = CountUnits(ingredient).Where(u => quantity / u.Factor <= MaxCount).ToList();
+        if (counts.FirstOrDefault() is { } main && IsDisplayUnit(main, ingredient) && FitsHalves(quantity / main.Factor) is { } exact)
         {
-            var count = quantity / ingredient.GramsPerDisplayUnit.Value;
-            var halves = count * 2;
-            if (count >= 1 && halves == decimal.Round(halves))
-            {
-                return $"{FormatCount(count)} {Plural(unit, count)}";
-            }
+            return $"{exact} {Plural(main.Name, quantity / main.Factor)}";
         }
 
+        var text = Metric(quantity, ingredient);
+        foreach (var unit in counts)
+        {
+            var n = quantity / unit.Factor;
+            var whole = decimal.Round(n, MidpointRounding.AwayFromZero);
+            if (n < 1 || whole < 1) continue;
+            return n == whole
+                ? $"{text} ({Number(whole)} {Plural(unit.Name, whole)})"
+                : $"{text} (about {Number(whole)} {Plural(unit.Name, whole)})";
+        }
+        return text;
+    }
+
+    /// <summary>"1,234 g", "1.25 kg", "2 L", "6 pc": kg/L only when that loses nothing (at most 2 decimals).</summary>
+    public static string Metric(decimal quantity, Ingredient ingredient)
+    {
+        var big = ingredient.BaseUnit switch { "g" => "kg", "ml" => "L", _ => null };
+        if (big is not null && quantity >= 1000 && Options(ingredient).Any(o => o.Name == big)
+            && quantity / 1000 == decimal.Round(quantity / 1000, 2))
+        {
+            return $"{Number(quantity / 1000)} {big}";
+        }
         return $"{Number(quantity)} {ingredient.BaseUnit}";
     }
+
+    // ---- Units people can type amounts in -------------------------------------------------------
+
+    private const decimal MaxCount = 20;
+
+    private static readonly HashSet<string> Measures = new(StringComparer.OrdinalIgnoreCase) { "g", "kg", "ml", "L", "tsp", "tbsp", "cup", "pc" };
+
+    /// <summary>
+    /// The units an amount of this ingredient can be entered in, smallest first, base unit first:
+    /// garlic → g, clove, head, kg. Comes from ingredient_units; if that wasn't loaded,
+    /// kg/L plus the ingredient's display unit.
+    /// </summary>
+    public static IReadOnlyList<UnitOption> Options(Ingredient ingredient)
+    {
+        var extra = ingredient.Units ?? DefaultUnits(ingredient);
+        return extra
+            .Where(u => u.Factor > 0 && !string.Equals(u.Name, ingredient.BaseUnit, StringComparison.OrdinalIgnoreCase))
+            .DistinctBy(u => u.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(u => u.Factor)
+            .ThenBy(u => u.Name, StringComparer.OrdinalIgnoreCase)
+            .Prepend(BaseOption(ingredient))
+            .ToList();
+    }
+
+    public static UnitOption BaseOption(Ingredient ingredient) => new(ingredient.BaseUnit, 1);
+
+    /// <summary>The option with this name, or the base unit when the name is unknown or empty.</summary>
+    public static UnitOption Option(Ingredient ingredient, string? name) =>
+        Options(ingredient).FirstOrDefault(o => string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase))
+        ?? BaseOption(ingredient);
+
+    private static List<UnitOption> DefaultUnits(Ingredient ingredient)
+    {
+        var list = new List<UnitOption>();
+        if (ingredient.BaseUnit == "g") list.Add(new("kg", 1000));
+        if (ingredient.BaseUnit == "ml") list.Add(new("L", 1000));
+        if (ingredient.BaseUnit != "pc" && ingredient.DisplayUnit is { Length: > 0 } d && ingredient.GramsPerDisplayUnit is decimal per && per > 0)
+        {
+            list.Add(new(d == "pc" ? "piece" : d, per));
+        }
+        return list;
+    }
+
+    /// <summary>"g", "kg", "head (40 g)", "cup (240 ml)": what the unit dropdown shows.</summary>
+    public static string OptionLabel(UnitOption option, Ingredient ingredient) =>
+        option.Factor == 1 || option.Name is "kg" or "L"
+            ? option.Name
+            : $"{option.Name} ({Number(option.Factor)} {ingredient.BaseUnit})";
+
+    /// <summary>What was typed, in the base unit, rounded to 2 decimals (the database keeps numeric amounts).</summary>
+    public static decimal ToBase(decimal amount, UnitOption unit) => decimal.Round(amount * unit.Factor, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// The same amount written in another unit, for when the unit dropdown changes on a pre-filled box:
+    /// "1,500" g → "1.5" kg. Text that isn't a number is left as it is.
+    /// </summary>
+    public static string Reexpress(string text, UnitOption from, UnitOption to)
+    {
+        if (ParseAmount(text) is not { } amount || from.Factor == to.Factor) return text;
+        return Precise(amount * from.Factor / to.Factor);
+    }
+
+    /// <summary>"= 2,500 g" next to an amount typed in another unit, or null when it's already in the base unit.</summary>
+    public static string? BaseHint(string text, UnitOption unit, Ingredient ingredient)
+    {
+        if (unit.Factor == 1 || ParseAmount(text) is not { } amount || amount <= 0) return null;
+        return $"= {Number(ToBase(amount, unit))} {ingredient.BaseUnit}";
+    }
+
+    /// <summary>Like Number, but keeps up to 4 decimals so re-expressing an amount doesn't change it (1.234 kg).</summary>
+    public static string Precise(decimal value) => decimal.Round(value, 4).ToString("#,0.####", Inv);
+
+    // Units that count things (head, clove, piece, pack), the ingredient's own display unit first, then biggest first.
+    private static List<UnitOption> CountUnits(Ingredient ingredient) =>
+        Options(ingredient)
+            .Where(o => !Measures.Contains(o.Name))
+            .OrderByDescending(o => IsDisplayUnit(o, ingredient))
+            .ThenByDescending(o => o.Factor)
+            .ToList();
+
+    private static bool IsDisplayUnit(UnitOption option, Ingredient ingredient) =>
+        ingredient.DisplayUnit is { Length: > 0 } d
+        && (string.Equals(option.Name, d, StringComparison.OrdinalIgnoreCase) || (d == "pc" && option.Name == "piece"));
+
+    // "3", "2½" when the count is at least 1 and a whole or half number; otherwise null.
+    private static string? FitsHalves(decimal count) =>
+        count >= 1 && count * 2 == decimal.Round(count * 2) ? FormatCount(count) : null;
 
     /// <summary>1,200 / 2.5 / 0.25: thousands separators, up to 2 decimals, no trailing zeros.</summary>
     public static string Number(decimal value) => decimal.Round(value, 2).ToString("#,0.##", Inv);
@@ -75,6 +185,19 @@ public static class UnitService
             ? $"{text} (1 {unit})"
             : text;
     }
+
+    /// <summary>
+    /// How much −/+ change an amount shown in this unit: the usual base step (100 g, 1 pc, 1 head's worth)
+    /// in the base unit, half a kg/L, otherwise 1 (1 clove, 1 cup).
+    /// </summary>
+    public static decimal StepIn(UnitOption unit, Ingredient ingredient) =>
+        unit.Factor == 1 ? StepFor(ingredient)
+        : unit.Name is "kg" or "L" ? 0.5m
+        : 1;
+
+    /// <summary>"100 g", "40 g (1 head)", "0.5 kg", "1 clove" for the −/+ buttons' labels.</summary>
+    public static string StepLabelIn(UnitOption unit, Ingredient ingredient) =>
+        unit.Factor == 1 ? StepLabel(ingredient) : $"{Number(StepIn(unit, ingredient))} {unit.Name}";
 
     /// <summary>Parses what someone typed as an amount. Accepts "250", "1,200", "2.5". Null if it isn't a number.</summary>
     public static decimal? ParseAmount(string? text)
@@ -190,7 +313,7 @@ public static class UnitService
 
     private static string Plural(string unit, decimal count)
     {
-        if (count <= 1 || unit == "pc") return unit;
+        if (count <= 1 || Measures.Contains(unit)) return unit;
         return unit switch
         {
             "loaf" => "loaves",

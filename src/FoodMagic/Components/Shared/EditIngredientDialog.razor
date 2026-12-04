@@ -19,13 +19,24 @@
         <div>
             <label class="label" for="edit-amt">Amount in fridge</label>
             <div class="amount-row">
-                <button class="btn2 step" type="button" aria-label="Decrease by @UnitService.StepLabel(Row.Ingredient)" @onclick="() => Step(-1)" disabled="@busy">−</button>
+                <button class="btn2 step" type="button" aria-label="Decrease by @UnitService.StepLabelIn(unit, Row.Ingredient)" @onclick="() => Step(-1)" disabled="@busy">−</button>
                 <input @ref="amountInput" class="input amount" id="edit-amt" type="text" inputmode="decimal" autocomplete="off"
-                       @bind="amountText" @bind:event="oninput" aria-describedby="edit-amt-hint edit-amt-error" aria-invalid="@(amountError is null ? null : "true")" />
-                <span class="unit">@Row.Ingredient.BaseUnit</span>
-                <button class="btn2 step" type="button" aria-label="Increase by @UnitService.StepLabel(Row.Ingredient)" @onclick="() => Step(1)" disabled="@busy">+</button>
+                       @bind="amountText" @bind:event="oninput" @bind:after="() => edited = true" aria-describedby="edit-amt-hint edit-amt-error" aria-invalid="@(amountError is null ? null : "true")" />
+                <select class="input unit" aria-label="Unit" value="@unit.Name" @onchange="OnUnitChanged" disabled="@busy">
+                    @foreach (var option in UnitService.Options(Row.Ingredient))
+                    {
+                        <option value="@option.Name">@option.Name</option>
+                    }
+                </select>
+                <button class="btn2 step" type="button" aria-label="Increase by @UnitService.StepLabelIn(unit, Row.Ingredient)" @onclick="() => Step(1)" disabled="@busy">+</button>
             </div>
-            <div id="edit-amt-hint" class="hint">Tracked in @UnitService.UnitWord(Row.Ingredient.BaseUnit). Set to 0 if you ran out.</div>
+            <div id="edit-amt-hint" class="hint">
+                @if (UnitService.BaseHint(amountText, unit, Row.Ingredient) is { } hint)
+                {
+                    @($"{hint}. ")
+                }
+                Tracked in @UnitService.UnitWord(Row.Ingredient.BaseUnit). Set to 0 if you ran out.
+            </div>
             @if (amountError is not null)
             {
                 <p id="edit-amt-error" class="field-error">@amountError</p>
@@ -78,6 +89,8 @@
     private ElementReference amountInput;
     private long? openFor;
     private string amountText = "";
+    private UnitOption unit = new("g", 1);
+    private bool edited;   // typed in the box: changing the unit then keeps the number instead of converting it
     private bool staple;
     private bool busy;
     private bool confirmRemove;
@@ -97,6 +110,8 @@
         {
             openFor = Row.IngredientId;
             amountText = UnitService.Number(Row.Quantity);
+            unit = UnitService.BaseOption(Row.Ingredient);
+            edited = false;
             staple = Row.IsStaple;
             busy = false;
             confirmRemove = false;
@@ -117,18 +132,33 @@
 
     private void Step(int direction)
     {
-        var current = UnitService.ParseAmount(amountText) ?? Row!.Quantity;
-        var next = Math.Max(0, current + direction * UnitService.StepFor(Row!.Ingredient));
-        amountText = UnitService.Number(next);
+        var current = UnitService.ParseAmount(amountText) ?? Row!.Quantity / unit.Factor;
+        var next = Math.Max(0, current + direction * UnitService.StepIn(unit, Row!.Ingredient));
+        amountText = UnitService.Precise(next);
+        amountError = null;
+    }
+
+    // A pre-filled amount is converted ("1,500" g → "1.5" kg); a number the person typed is kept ("2" → 2 kg).
+    private void OnUnitChanged(ChangeEventArgs e)
+    {
+        var next = UnitService.Option(Row!.Ingredient, e.Value?.ToString());
+        if (!edited) amountText = UnitService.Reexpress(amountText, unit, next);
+        unit = next;
         amountError = null;
     }
 
     private async Task SaveAsync()
     {
-        var amount = UnitService.ParseAmount(amountText);
-        if (amount is null || amount < 0)
+        var typed = UnitService.ParseAmount(amountText);
+        if (typed is null || typed < 0)
         {
             amountError = "Enter an amount of 0 or more, like 250.";
+            return;
+        }
+        decimal? amount = UnitService.ToBase(typed.Value, unit);
+        if (amount > 1_000_000)
+        {
+            amountError = "That's more than a fridge can hold. Check the amount and unit.";
             return;
         }
 
