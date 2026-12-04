@@ -35,3 +35,6 @@ docs/
 mockups/
 START_HERE.md
 CLAUDE.md
+
+# Claude Code project settings (kept on disk only)
+.claude/
