@@ -28,3 +28,10 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Kept on disk only, not on GitHub: design mockups, brand originals, planning docs, local setup notes
+brand/
+docs/
+mockups/
+START_HERE.md
+CLAUDE.md

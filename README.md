@@ -138,7 +138,7 @@ Run in order in the Supabase SQL editor.
 | `002_fix_create_household.sql` | Fixes household creation (`extensions.gen_random_bytes`). |
 | `003_six_char_invite_codes.sql` | 6-character invite codes `FM-XXXXXX`, with a format check. |
 | `004_seed.sql` | 151 ingredients (with base unit, category, staple flag, display unit), sample prices, 28 Filipino recipes with ingredients and method. |
-| `005_update_prices.sql` | Published DTI SRP and DA market prices (sources in `docs/food-magic-prices-2026-11.csv`), with name aliases and per-piece conversion. |
+| `005_update_prices.sql` | Published DTI SRP and DA market prices, with name aliases and per-piece conversion. |
 | `006_fridge_functions.sql` | `fridge_add` and `fridge_set`, so amounts added at the same time by two people are both counted. |
 | `007_cook.sql` | `cook_recipe` (deduct and log in one transaction), `create_household_recipe`, the `recipe-photos` bucket. |
 | `008_grocery.sql` | `create_grocery_ticket`, `set_household_price`. |
@@ -222,7 +222,7 @@ Run in order in the Supabase SQL editor.
 |---|---|
 | `auth/` | `login.jpg`, `register.jpg`, `join.jpg` (about 1200 px wide, under 300 KB each) |
 | `recipes/` | One `.jpg` per built-in recipe, named after the recipe in lowercase with dashes |
-| (root) | `logo.png`, `icon-fridge.png`, `icon-grocery.png`, `icon-cook.png` (originals in `brand/`) |
+| (root) | `logo.png`, `icon-fridge.png`, `icon-grocery.png`, `icon-cook.png` |
 
 Recipe photo names:
 ```
@@ -247,7 +247,7 @@ chicken-tinola.jpg
 
 ## Design
 
-The approved design is in `mockups/*.dc.html` (open them in a browser; `mockups/Main.dc.html` is the screen flow map). The app follows them closely.
+The app follows the client-approved page designs closely: layout, copy, spacing and colours.
 
 | Token | Value | Use |
 |---|---|---|
@@ -264,7 +264,7 @@ The approved design is in `mockups/*.dc.html` (open them in a browser; `mockups/
 - Fonts: **Fraunces** 600/700 for headings, **Nunito Sans** 400/600/700 for everything else. Base 16px, line height 1.5.
 - Cards: white, 1px border, 16px radius. Buttons: 48px tall, 12px radius. Content max width 1200px with 24px side padding.
 - Interaction: hover, press and focus states in the palette's colours (e.g. green-tinted Bought, clay-tinted Not bought), card lift on hover, all turned off under `prefers-reduced-motion`.
-- Every list page has its empty, error and loading state (`mockups/EmptyStates.dc.html`).
+- Every list page has its empty, error and loading state.
 
 ---
 
@@ -301,9 +301,6 @@ src/FoodMagic/
   wwwroot/         app.css, images/
 tests/FoodMagic.Tests/   xUnit tests
 supabase/migrations/     001 to 013
-docs/                    SPEC.md (screens and rules), BUILD_PLAN.md (build order), price sources CSV
-mockups/                 approved designs, one HTML file per page
-brand/                   original logo and icons
 ```
 
 Business logic lives in Services (mostly pure static classes like `GroceryMath`, `RecipeMath`, `UnitService`, `CartMath`) so it can be unit tested; `.razor` files only load data and show it.
@@ -331,9 +328,9 @@ Features are also checked in a real browser against the Supabase project, at des
 
 ## Working on the project
 
-- Read `docs/SPEC.md` before building a feature and follow `docs/BUILD_PLAN.md` (Phases 0 to 7 are done).
+- All build phases, 0 to 7 (setup, accounts, seed data, Fridge, Cook, Grocery, cart check-in, polish), are done; new work builds on them.
 - Keep business logic in Services, not in `.razor` files, and add tests for it.
-- After a change: `dotnet build` with no new warnings, run the tests, and compare the page with its mockup.
+- After a change: `dotnet build` with no new warnings, run the tests, and check the page in the browser at desktop and phone width.
 - Database changes go in a **new numbered migration**; never edit one that has already been run.
 - Never commit keys, and never add `Co-Authored-By` or AI attribution lines to commit messages (`.claude/settings.json` turns them off for Claude Code).
 
@@ -341,6 +338,6 @@ Features are also checked in a real browser against the Supabase project, at des
 
 ## Data sources and credits
 
-- Default prices: DTI Suggested Retail Prices (packaged goods) and DA market price monitoring (fresh food), November 2026. Sources are listed in `docs/food-magic-prices-2026-11.csv`. Prices without a published source are estimates for the demo.
+- Default prices: DTI Suggested Retail Prices (packaged goods) and DA market price monitoring (fresh food), November 2026. Prices without a published source are estimates for the demo.
 - Online recipes and their photos: [Spoonacular API](https://spoonacular.com/food-api).
-- Logo and icons: `brand/`. Built-in recipe and auth photos supplied by the project owner.
+- Logo and icons were made for this project. Built-in recipe and auth photos supplied by the project owner.
