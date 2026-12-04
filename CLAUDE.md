@@ -49,6 +49,7 @@ Fonts (Google Fonts): **Fraunces** 600/700 for headings, **Nunito Sans** 400/600
 Cards: white, 1px border, 16px radius. Buttons: 48px tall, 12px radius. Content max width 1200px, 24px side padding.
 
 ## Rules
+- Never add Co-Authored-By or Claude attribution lines to commit messages.
 - Accessibility: every input has a visible label, icon-only buttons have `aria-label`, tap targets at least 44px, text contrast at least 4.5:1, no emoji as icons (use inline SVG).
 - Responsive: desktop first, but nothing may scroll sideways at 375px wide. Tables sit in a horizontally scrollable card.
 - Amounts are stored in the ingredient's base unit (g, ml or pc) as `numeric`. Convert for display only.
