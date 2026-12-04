@@ -134,6 +134,27 @@ public class UnitServiceTests
         Assert.Equal("1 clove", UnitService.StepLabelIn(UnitService.Option(g, "clove"), g));
     }
 
+    private static Ingredient SeededEggs() => new() { Name = "Eggs", BaseUnit = "pc", Units = [new("dozen", 12), new("tray", 30)] };
+
+    [Theory]
+    [InlineData(18, "18 pc (1½ dozen)")]
+    [InlineData(12, "12 pc (1 dozen)")]
+    [InlineData(24, "24 pc (2 dozen)")]
+    [InlineData(30, "30 pc (1 tray)")]
+    [InlineData(40, "40 pc (about 1 tray)")]
+    [InlineData(6, "6 pc")]
+    public void Eggs_read_in_dozens_and_trays(decimal q, string expected) =>
+        Assert.Equal(expected, UnitService.Format(q, SeededEggs()));
+
+    [Fact]
+    public void Eggs_can_be_entered_by_the_dozen_and_tray()
+    {
+        var eggs = SeededEggs();
+        Assert.Equal(["pc", "dozen", "tray"], UnitService.Options(eggs).Select(o => o.Name));
+        Assert.Equal(60, UnitService.ToBase(2, UnitService.Option(eggs, "tray")));
+        Assert.Equal(["1 pc", "1 dozen (12 pc)", "1 tray (30 pc)"], PriceUnits.For(eggs, null).Select(u => u.Label));
+    }
+
     [Fact]
     public void Pieces_are_never_pluralised()
     {

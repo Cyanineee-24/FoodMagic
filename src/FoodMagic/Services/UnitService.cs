@@ -53,8 +53,8 @@ public static class UnitService
             var n = quantity / unit.Factor;
             var whole = decimal.Round(n, MidpointRounding.AwayFromZero);
             if (n < 1 || whole < 1) continue;
-            return n == whole
-                ? $"{text} ({Number(whole)} {Plural(unit.Name, whole)})"
+            return FitsHalves(n) is { } halves
+                ? $"{text} ({halves} {Plural(unit.Name, n)})"                         // 18 pc (1½ dozen), 20 g (4 cloves)
                 : $"{text} (about {Number(whole)} {Plural(unit.Name, whole)})";
         }
         return text;
@@ -320,6 +320,7 @@ public static class UnitService
         return unit switch
         {
             "loaf" => "loaves",
+            "dozen" => "dozen",   // "2 dozen eggs"
             _ when unit.EndsWith('s') => unit,
             _ => unit + "s",
         };
