@@ -1,4 +1,48 @@
+/* The list floats over what's below (so it also works inside the Add recipe ingredient grid). */
+.cb {
+    position: relative;
+    min-width: 0;
+}
+
+.cb-field {
+    position: relative;
+}
+
+.cb-field input {
+    padding-right: 48px;   /* room for the clear button */
+}
+
+/* "×" clear button: inside the box on the right, 44 × 44 tap target. */
+.cb-clear {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.cb-clear:hover {
+    background: var(--green-soft);
+    color: var(--green-dark);
+}
+
 .cb-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 20;
     list-style: none;
     margin: 6px 0 0;
     padding: 4px;

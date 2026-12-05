@@ -10,11 +10,20 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<input @ref="input" @attributes="InputAttributes" id="@Id" type="text" role="combobox" autocomplete="off"
-       aria-autocomplete="list" aria-expanded="@(IsOpen ? "true" : "false")" aria-controls="@(IsOpen ? ListId : null)"
-       aria-activedescendant="@(IsOpen && active >= 0 ? OptionId(active) : null)"
-       value="@Value" disabled="@Disabled"
-       @oninput="OnInputAsync" @onkeydown="OnKeyDownAsync" @onblur="Close" />
+<div class="cb">
+<div class="cb-field">
+    <input @ref="input" @attributes="InputAttributes" id="@Id" type="text" role="combobox" autocomplete="off"
+           aria-autocomplete="list" aria-expanded="@(IsOpen ? "true" : "false")" aria-controls="@(IsOpen ? ListId : null)"
+           aria-activedescendant="@(IsOpen && active >= 0 ? OptionId(active) : null)"
+           value="@Value" disabled="@Disabled"
+           @oninput="OnInputAsync" @onkeydown="OnKeyDownAsync" @onblur="Close" />
+    @if (!Disabled && Value.Length > 0)
+    {
+        <button type="button" class="cb-clear" aria-label="Clear search" @onmousedown:preventDefault @onclick="ClearAsync">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+    }
+</div>
 @if (IsOpen)
 {
     <ul class="cb-list" id="@ListId" role="listbox" aria-label="@ListLabel">
@@ -35,6 +44,7 @@
         }
     </ul>
 }
+</div>
 
 @code {
     /// <summary>The input's id (for its &lt;label for&gt;); the list and options get ids from it.</summary>
@@ -121,6 +131,14 @@
                 Close();
                 break;
         }
+    }
+
+    // "×": empty the box, close the list and put the cursor back in it.
+    private async Task ClearAsync()
+    {
+        Close();
+        await ValueChanged.InvokeAsync("");
+        await input.FocusAsync();
     }
 
     private async Task SelectAsync(TItem item)
