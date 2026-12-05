@@ -129,6 +129,18 @@ public static class RecipeMath
         return (deductions, skipped);
     }
 
+    /// <summary>
+    /// The "what was used" lines in the Cooked dialog ("Chicken", "−500 g"), in recipe order, at most <paramref name="max"/>; the rest is summed up as "and 3 more".
+    /// </summary>
+    public static (IReadOnlyList<(string Name, string Amount)> Lines, string? More) UsedSummary(IReadOnlyList<Deduction> deductions, int max = 6)
+    {
+        var used = deductions.Where(d => d.Used > 0).ToList();
+        var shown = used.Count > max ? max - 1 : used.Count;
+        var lines = used.Take(shown).Select(d => (d.Ingredient.Name, "−" + UnitService.Format(d.Used, d.Ingredient))).ToList();
+        var rest = used.Count - shown;
+        return (lines, rest > 0 ? $"and {rest} more" : null);
+    }
+
     /// <summary>"Missing radish, kangkong" for cards.</summary>
     public static string MissingText(RecipeCheck check) =>
         "Missing " + string.Join(", ", check.Missing.Select(m => ShortName(m.Name).ToLowerInvariant()));

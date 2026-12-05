@@ -1,0 +1,68 @@
+@* "Cooked chicken adobo!": shown after the fridge is updated, with what came out of it.
+   Done (focused) or Escape or the backdrop closes it; View fridge goes to the fridge. Focus stays inside
+   while it's open: the two edge stops send Tab around to the other end. *@
+@inject NavigationManager Nav
+
+@if (RecipeName is not null)
+{
+    var (lines, more) = RecipeMath.UsedSummary(Used);
+    <div class="dlg-backdrop" @onclick="CloseAsync"></div>
+    <div class="dlg cooked" role="dialog" aria-modal="true" aria-labelledby="cooked-title" aria-describedby="cooked-desc" @onkeydown="OnKey">
+        <span class="edge" tabindex="0" @onfocus="() => doneButton.FocusAsync()"></span>
+
+        <div class="tick" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </div>
+        <h2 id="cooked-title" class="dlg-title">Cooked @RecipeName!</h2>
+        <p id="cooked-desc" class="lead">@(lines.Count > 0 ? "Your fridge has been updated." : "Nothing needed to come out of your fridge.")</p>
+
+        @if (lines.Count > 0)
+        {
+            <div class="used">
+                <p class="used-title" id="cooked-used">Used</p>
+                <ul aria-labelledby="cooked-used">
+                    @foreach (var (name, amount) in lines)
+                    {
+                        <li><span>@name</span><span class="amt">@amount</span></li>
+                    }
+                </ul>
+                @if (more is not null)
+                {
+                    <p class="more">@more</p>
+                }
+            </div>
+        }
+
+        <div class="dlg-actions">
+            <button @ref="viewButton" type="button" class="btn2" @onclick="ViewFridge">View fridge</button>
+            <button @ref="doneButton" type="button" class="btn" @onclick="CloseAsync">Done</button>
+        </div>
+
+        <span class="edge" tabindex="0" @onfocus="() => viewButton.FocusAsync()"></span>
+    </div>
+}
+
+@code {
+    /// <summary>The dish just cooked; null keeps the dialog closed.</summary>
+    [Parameter] public string? RecipeName { get; set; }
+    [Parameter] public IReadOnlyList<Deduction> Used { get; set; } = [];
+    /// <summary>Done, Escape or the backdrop. The page puts focus back where it was.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference doneButton;
+    private ElementReference viewButton;
+    private bool wasOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var open = RecipeName is not null;
+        if (open && !wasOpen) await doneButton.FocusAsync();
+        wasOpen = open;
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    private void ViewFridge() => Nav.NavigateTo("fridge");
+}

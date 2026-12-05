@@ -89,13 +89,8 @@ else
                     @RecipeLook.ScaleNote(recipe, people)
                 </p>
 
-                @if (cookedMessage is not null)
-                {
-                    <ErrorBanner Kind="ok" Message="@cookedMessage" />
-                }
-
                 <div class="actions">
-                    <button type="button" class="btn btn-lg" @onclick="() => confirming = true">Cook this</button>
+                    <button @ref="cookButton" type="button" class="btn btn-lg" @onclick="() => confirming = true">Cook this</button>
                     @if (!check.CanCookNow)
                     {
                         <a class="btn2 btn-lg" href="@($"grocery?add={recipe.Key}&people={people}")">Add missing to grocery</a>
@@ -187,7 +182,8 @@ else
         </div>
     </div>
 
-    <CookConfirmDialog Check="@(confirming ? check : null)" OnClose="() => confirming = false" OnCooked="OnCookedAsync" />
+    <CookConfirmDialog Check="@(confirming ? check : null)" OnClose="CloseConfirm" OnCooked="OnCookedAsync" />
+    <CookedDialog RecipeName="@cookedName" Used="cookedUsed" OnClose="CloseCooked" />
 
     @if (recipe.IsHouseholdRecipe)
     {
@@ -218,7 +214,10 @@ else
     private bool deleting;
     private bool deleteBusy;
     private string? deleteError;
-    private string? cookedMessage;
+    private string? cookedName;                     // set while the "Cooked …!" dialog is open
+    private IReadOnlyList<Deduction> cookedUsed = [];
+    private ElementReference cookButton;
+    private bool focusCookButton;
     private string? loadedKey;
 
     protected override async Task OnParametersSetAsync()
@@ -275,16 +274,38 @@ else
     {
         people = Math.Clamp(value, 1, 20);
         check = RecipeMath.Check(recipe!, people, fridge);
-        cookedMessage = null;
         Nav.NavigateTo($"cook/recipe/{KeyText}?people={people}" + (MealParam is null ? "" : $"&meal={MealParam}"), replace: true);
     }
 
-    private async Task OnCookedAsync()
+    // The fridge changed: show what was used, and work the status line out again from the new fridge.
+    private async Task OnCookedAsync(IReadOnlyList<Deduction> used)
     {
         confirming = false;
-        cookedMessage = $"Enjoy your {recipe!.Name.ToLowerInvariant()}! The fridge is updated.";
+        cookedUsed = used;
+        cookedName = recipe!.Name;
         fridge = await Recipes.GetFridgeAsync();
         check = RecipeMath.Check(recipe, people, fridge);
+    }
+
+    private void CloseConfirm()
+    {
+        confirming = false;
+        focusCookButton = true;
+    }
+
+    private void CloseCooked()
+    {
+        cookedName = null;
+        focusCookButton = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusCookButton && !confirming && cookedName is null)
+        {
+            focusCookButton = false;
+            try { await cookButton.FocusAsync(); } catch (InvalidOperationException) { }
+        }
     }
 
     // Unknown amounts show the recipe's own wording under the name instead ("3 slices old ginger").

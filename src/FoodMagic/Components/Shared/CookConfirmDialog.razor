@@ -68,7 +68,8 @@
 @code {
     [Parameter] public RecipeCheck? Check { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
-    [Parameter] public EventCallback OnCooked { get; set; }
+    /// <summary>After the fridge is updated, with what came out of it.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<Deduction>> OnCooked { get; set; }
 
     private ElementReference closeButton;
     private bool busy;
@@ -95,8 +96,9 @@
         error = null;
         try
         {
+            var (deductions, _) = RecipeMath.Deductions(Check!);
             await Recipes.CookAsync(Check!);
-            await OnCooked.InvokeAsync();
+            await OnCooked.InvokeAsync(deductions);
         }
         catch (SessionExpiredException)
         {

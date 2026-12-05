@@ -50,7 +50,7 @@ Built as a student project (CSIT321-style course) for the client Venz Virni T. B
 - **Leave out** ingredients (your dislikes); recipes using them are hidden, with a "Show them" option.
 - Recipes come from our 28 built-in Filipino recipes, the household's own recipes, and the **Spoonacular** library.
 - **Add a recipe** (primary button above the results): name, tagline, food type, servings, times, difficulty, ingredients with units, numbered method steps, and an optional photo (JPG or PNG, up to 2 MB).
-- Recipe page: photo, facts, servings scaling, ingredient check against the fridge, **Cook this** (deducts the used amounts) and **Add missing to grocery**.
+- Recipe page: photo, facts, servings scaling, ingredient check against the fridge, **Cook this** (deducts the used amounts, then a "Cooked …!" dialog lists what came out of the fridge) and **Add missing to grocery**.
 - **Delete recipe** on recipes your household added (never built-in or Spoonacular ones), with a confirm dialog. It also deletes the recipe's photo from storage.
 
 ### Grocery
@@ -286,7 +286,7 @@ src/FoodMagic/
   Components/
     Layout/        MainLayout (top bar: logo, nav, search, avatar), AuthLayout (photo + form)
     Pages/         one .razor per screen (see Pages above)
-    Shared/        AuthPhoto, AuthForm, ConfirmDialog, CookConfirmDialog, EditIngredientDialog,
+    Shared/        AuthPhoto, AuthForm, ConfirmDialog, CookConfirmDialog, CookedDialog, EditIngredientDialog,
                    RecipeCard, PhotoFill, DishThumb, Chip, PriceTag, InlinePrice, EmptyState, ErrorBanner,
                    LoadingSkeleton, FieldMessage, ...
   Models/          C# records for the tables (Tables, Households, Fridge, Recipes, Grocery, Forms)

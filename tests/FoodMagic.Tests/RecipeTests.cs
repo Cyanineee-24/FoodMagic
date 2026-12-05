@@ -406,3 +406,30 @@ public class CookRankingTests
         Assert.Equal("dinner", RecipeService.MealTypeFor(new DateTimeOffset(2026, 11, 30, 11, 0, 0, TimeSpan.Zero)));    // 7 pm
     }
 }
+
+public class CookedSummaryTests
+{
+    [Fact]
+    public void Used_lines_show_the_name_and_a_minus_amount_in_friendly_units()
+    {
+        var (lines, more) = RecipeMath.UsedSummary([new(Catalog.Chicken, 500, 0), new(Catalog.Garlic, 40, 80), new(Catalog.Eggs, 2, 4)]);
+        Assert.Equal([("Chicken, cut up", "−500 g"), ("Garlic", "−" + UnitService.Format(40, Catalog.Garlic)), ("Eggs", "−2 pc")], lines);
+        Assert.Contains("1 head", lines[1].Amount);
+        Assert.Null(more);
+    }
+
+    [Fact]
+    public void Long_lists_are_cut_short_with_a_count_of_the_rest()
+    {
+        var used = Catalog.All.Where(i => !i.IsStaple).Take(8).Select(i => new Deduction(i, 1, 0)).ToList();
+        var (lines, more) = RecipeMath.UsedSummary(used);
+        Assert.Equal(5, lines.Count);
+        Assert.Equal("and 3 more", more);
+
+        Assert.Equal(6, RecipeMath.UsedSummary(used.Take(6).ToList()).Lines.Count);   // exactly the limit: all shown
+    }
+
+    [Fact]
+    public void Nothing_used_means_no_lines() =>
+        Assert.Empty(RecipeMath.UsedSummary([new(Catalog.Chicken, 0, 100)]).Lines);
+}
