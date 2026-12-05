@@ -122,6 +122,10 @@
                         {
                             <p class="muted suggest-note">Searching…</p>
                         }
+                        else if (results.Count == 0 && alreadyDisliked.Count > 0)
+                        {
+                            <p class="muted suggest-note">Already in your dislikes: @string.Join(", ", alreadyDisliked.Select(i => i.Name)).</p>
+                        }
                         else if (results.Count == 0)
                         {
                             <p class="muted suggest-note">No ingredients match “@search.Trim()”.</p>
@@ -214,6 +218,8 @@
     private List<Member> members = [];
     private List<Ingredient> dislikes = [];
     private HouseholdDislikes householdDislikes = HouseholdDislikes.Empty;
+    // Matches hidden from the suggestions because they're already in My dislikes.
+    private List<Ingredient> alreadyDisliked = [];
     private bool loading = true;
     private string? loadError;
     private string? dislikesError;
@@ -308,7 +314,9 @@
 
     private string SearchStatus =>
         search.Trim().Length == 0 || searching ? ""
+        : results.Count == 0 && alreadyDisliked.Count > 0 ? "Already in your dislikes."
         : results.Count == 0 ? "No matching ingredients."
+        : results.Count == 1 ? "1 matching ingredient."
         : $"{results.Count} matching ingredients.";
 
     private async Task OnSearchChanged()
@@ -322,6 +330,7 @@
         if (SearchTerm.Clean(term).Length == 0)
         {
             results = [];
+            alreadyDisliked = [];
             searching = false;
             return;
         }
@@ -334,6 +343,7 @@
             if (token.IsCancellationRequested) return;
             var disliked = dislikes.Select(d => d.Id).ToHashSet();
             results = found.Where(i => !disliked.Contains(i.Id)).ToList();
+            alreadyDisliked = found.Where(i => disliked.Contains(i.Id)).ToList();
         }
         catch (TaskCanceledException)
         {
