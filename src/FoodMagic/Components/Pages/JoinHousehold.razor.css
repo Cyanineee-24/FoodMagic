@@ -22,3 +22,22 @@
     margin: 0;
     font-size: 14px;
 }
+
+/* "← Log out" looks like the other small back links. */
+.back-form {
+    margin: 0;
+    align-self: flex-start;
+}
+
+.back-logout {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    color: var(--green);
+    cursor: pointer;
+}
+
+.back-logout:hover {
+    text-decoration: underline;
+}

@@ -30,7 +30,18 @@
     }
     else
     {
-        <a href="@(signedIn ? "household" : "register")" class="link-sm">← Back</a>
+        @if (signedIn)
+        {
+            @* Signed in without a household: every app page sends them back here, so the way out is logging out. *@
+            <form method="post" action="logout" class="back-form">
+                <AntiforgeryToken />
+                <button type="submit" class="link-sm back-logout">← Log out</button>
+            </form>
+        }
+        else
+        {
+            <a href="@BackToLogin" class="link-sm">← Back</a>
+        }
         <div class="stack-sm">
             <h1 class="auth-title-sm">Enter your invite code</h1>
             <p class="muted" style="margin: 0">Find it on the Household page of anyone already in the family.</p>
@@ -185,6 +196,10 @@
 
     // Opening /join?code=FM-XXXXXX (from Login or Register) fills in the code and looks it up, so the next
     // step is just "Join". Only on a plain visit: a submitted form uses what was typed.
+    // Logged out: back to Login, keeping the invite code so they land here again, ready to join, after logging in.
+    private string BackToLogin =>
+        (InviteCode.Normalize(CheckModel.InviteCode) ?? InviteCode.Normalize(CodeFromLink)) is { } code ? Login.JoinUrl(code) : "login";
+
     private async Task LookUpCodeFromLinkAsync()
     {
         if (!HttpMethods.IsGet(HttpContext.Request.Method) || InviteCode.Normalize(CodeFromLink) is not { } code) return;
