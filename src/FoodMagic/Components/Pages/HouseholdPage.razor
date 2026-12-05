@@ -155,7 +155,7 @@
                             <ul class="chips" aria-label="All household dislikes">
                                 @foreach (var d in householdDislikes.Combined)
                                 {
-                                    <li><Chip Text="@d.Name" /></li>
+                                    <li><span class="pill">@d.Name</span></li>
                                 }
                             </ul>
                         }
@@ -175,7 +175,7 @@
                                     <ul class="chips" aria-label="@($"{md.Member.Name}'s dislikes")">
                                         @foreach (var d in md.Dislikes)
                                         {
-                                            <li><Chip Text="@d.Name" /></li>
+                                            <li><span class="pill">@d.Name</span></li>
                                         }
                                     </ul>
                                 }

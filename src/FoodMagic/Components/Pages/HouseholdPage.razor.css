@@ -157,20 +157,55 @@
     padding: 0;
 }
 
+/* Each member: name in a fixed-width column on the left, their dislikes wrapping on the right. */
 .md {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
     align-items: center;
-    gap: 8px 12px;
+    gap: 8px 16px;
     padding: 12px 0;
     border-top: 1px solid var(--border-row);
 }
 
 .md-name {
     font-weight: 700;
-    min-width: 120px;
+    overflow-wrap: anywhere;
 }
 
 .md-none {
     font-size: 14px;
+}
+
+.md .chips {
+    gap: 6px;
+}
+
+/* Read-only dislikes: compact pills in the chip colours, no ×. Not clickable, so no 44 px target. */
+.pill {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 28px;            /* 28 px on one line; a long name may wrap rather than overflow */
+    max-width: 100%;
+    padding: 4px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--border-input);
+    background: var(--cream);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+}
+
+.chips li {
+    min-width: 0;
+    max-width: 100%;
+}
+
+@media (max-width: 480px) {
+    .md {
+        grid-template-columns: 7.5rem minmax(0, 1fr);
+        gap: 8px 12px;
+    }
 }
