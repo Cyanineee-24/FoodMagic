@@ -90,6 +90,31 @@ public sealed class FridgeService(CurrentUser currentUser, HouseholdService hous
         });
     }
 
+    /// <summary>
+    /// Undo for a removed row: puts back the same amount and staple setting. fridge_set only changes a row
+    /// that exists, so this uses fridge_add (and, for a "ran out" row of 0, adds 1 then sets it back to 0).
+    /// </summary>
+    public async Task RestoreAsync(FridgeRow row)
+    {
+        var client = await currentUser.GetClientAsync();
+        await client.Rpc("fridge_add", new Dictionary<string, object?>
+        {
+            ["p_ingredient_id"] = row.IngredientId,
+            ["p_amount"] = row.Quantity > 0 ? row.Quantity : 1,
+            ["p_is_staple"] = row.StapleOverride,
+            ["p_set_staple"] = true,
+        });
+        if (row.Quantity <= 0)
+        {
+            await client.Rpc("fridge_set", new Dictionary<string, object?>
+            {
+                ["p_ingredient_id"] = row.IngredientId,
+                ["p_quantity"] = 0m,
+                ["p_is_staple"] = row.StapleOverride,
+            });
+        }
+    }
+
     public async Task RemoveAsync(long ingredientId)
     {
         var me = await households.GetMeAsync();

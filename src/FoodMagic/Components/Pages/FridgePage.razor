@@ -3,6 +3,7 @@
 @inject HouseholdService Households
 @inject GroceryService Grocery
 @inject ILogger<FridgePage> Logger
+@implements IDisposable
 
 <PageTitle>Fridge · Food Magic</PageTitle>
 
@@ -108,9 +109,12 @@
                                         <td class="col-category">@row.Category</td>
                                         <td class="num"><b>@UnitService.Format(row.Quantity, row.Ingredient)</b></td>
                                         <td class="muted">@FridgeView.UpdatedLabel(row.UpdatedAt, DateTimeOffset.UtcNow)</td>
-                                        <td class="num">
+                                        <td class="num row-actions">
                                             <button class="ib" type="button" aria-label="Edit @row.Name.ToLowerInvariant()" @onclick="() => editing = row">
                                                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+                                            </button>
+                                            <button @ref="removeButtons[row.IngredientId]" class="ib ib-del" type="button" aria-label="Remove @row.Name" @onclick="() => AskRemove(row)">
+                                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
                                             </button>
                                         </td>
                                     </tr>
@@ -271,6 +275,23 @@
 </div>
 
 <EditIngredientDialog Row="editing" OnClose="() => editing = null" OnChanged="OnEditedAsync" />
+
+<ConfirmDialog Open="removing is not null" Title="@($"Remove {removing?.Name} from the fridge?")" ConfirmText="Remove" BusyText="Removing…"
+               Danger="true" Busy="removeBusy" Error="@removeError" OnConfirm="RemoveAsync" OnCancel="CancelRemoveAsync">
+    <p style="margin: 0">You can undo this for a few seconds afterwards.</p>
+</ConfirmDialog>
+
+@if (undo is not null)
+{
+    <div class="toast" role="status" aria-live="polite" @onfocusin="PauseToast" @onfocusout="ResumeToast"
+         @onmouseenter="PauseToast" @onmouseleave="ResumeToast">
+        <span>Removed <b>@undo.Name</b> from the fridge.</span>
+        <button @ref="undoButton" type="button" class="toast-undo" @onclick="UndoAsync" disabled="@undoBusy">@(undoBusy ? "Undoing…" : "Undo")</button>
+        <button type="button" class="toast-x" aria-label="Dismiss" @onclick="DismissToast">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+    </div>
+}
 
 @code {
     private const int FirstPage = 8;
@@ -520,4 +541,136 @@
         status = message;
         await LoadAsync();
     }
+
+    // ---- Remove from the table, with Undo ----------------------------------------------
+
+    private static readonly TimeSpan ToastTime = TimeSpan.FromSeconds(6);
+    private readonly Dictionary<long, ElementReference> removeButtons = [];
+    private FridgeRow? removing;
+    private bool removeBusy;
+    private string? removeError;
+    private FridgeRow? undo;              // the row just removed, kept so Undo can put it back
+    private bool undoBusy;
+    private ElementReference undoButton;
+    private CancellationTokenSource? toastTimer;
+    private bool focusUndo;
+    private long? focusRemoveFor;
+
+    private void AskRemove(FridgeRow row)
+    {
+        removing = row;
+        removeError = null;
+    }
+
+    private async Task CancelRemoveAsync()
+    {
+        var id = removing?.IngredientId;
+        removing = null;
+        if (id is { } i && removeButtons.TryGetValue(i, out var button)) await button.FocusAsync();
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (removing is not { } row) return;
+        removeBusy = true;
+        removeError = null;
+        try
+        {
+            await Fridge.RemoveAsync(row.IngredientId);
+            removing = null;
+            status = null;
+            undo = row;
+            focusUndo = true;            // keyboard users land on Undo instead of the top of the page
+            StartToastTimer(ToastTime);
+            await LoadAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Removing a fridge item failed");
+            removeError = "Check your connection. Nothing was removed, so you can try again.";
+        }
+        finally
+        {
+            removeBusy = false;
+        }
+    }
+
+    private async Task UndoAsync()
+    {
+        if (undo is not { } row) return;
+        undoBusy = true;
+        try
+        {
+            await Fridge.RestoreAsync(row);
+            DismissToast();
+            status = $"Put {row.Name} back in the fridge: {UnitService.Format(row.Quantity, row.Ingredient)}.";
+            focusRemoveFor = row.IngredientId;
+            await LoadAsync();
+        }
+        catch (SessionExpiredException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Undoing a fridge removal failed");
+            DismissToast();
+            status = null;
+            loadError = null;
+            addError = null;
+            pickError = $"Couldn't put {row.Name} back. Add it again from the form.";
+        }
+        finally
+        {
+            undoBusy = false;
+        }
+    }
+
+    // The toast stays while the mouse or keyboard focus is on it, then hides a few seconds later.
+    private void PauseToast() => toastTimer?.Cancel();
+
+    private void ResumeToast()
+    {
+        if (undo is not null && !undoBusy) StartToastTimer(TimeSpan.FromSeconds(4));
+    }
+
+    private void StartToastTimer(TimeSpan after)
+    {
+        toastTimer?.Cancel();
+        toastTimer = new CancellationTokenSource();
+        var token = toastTimer.Token;
+        _ = Task.Delay(after, token).ContinueWith(t =>
+        {
+            if (t.IsCanceled) return;
+            InvokeAsync(() =>
+            {
+                undo = null;
+                StateHasChanged();
+            });
+        }, TaskScheduler.Default);
+    }
+
+    private void DismissToast()
+    {
+        toastTimer?.Cancel();
+        undo = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusUndo && undo is not null)
+        {
+            focusUndo = false;
+            await undoButton.FocusAsync();
+        }
+        else if (focusRemoveFor is { } id && removeButtons.TryGetValue(id, out var button))
+        {
+            focusRemoveFor = null;
+            await button.FocusAsync();
+        }
+    }
+
+    public void Dispose() => toastTimer?.Cancel();
 }
