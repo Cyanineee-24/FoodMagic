@@ -1,5 +1,6 @@
 @page "/grocery/list"
 @inject GroceryService Grocery
+@inject PriceService Prices
 @inject NavigationManager Nav
 @inject ILogger<GroceryListPage> Logger
 
@@ -37,6 +38,7 @@
         else
         {
             <div class="cols">
+                <p class="sr-only" role="status">@priceStatus</p>
                 <section class="table-card list" aria-label="Items to buy">
                     <table>
                         <thead>
@@ -51,11 +53,11 @@
                         <tbody>
                             @foreach (var group in list.Groups)
                             {
-                                <tr class="grp"><td colspan="5">@group.Dish · @Money.Peso(group.Lines.Where(Included).Sum(l => l.Price))</td></tr>
+                                <tr @key="group.Dish" class="grp"><td colspan="5">@group.Dish · @Money.Peso(group.Lines.Where(Included).Sum(l => l.Price))</td></tr>
                                 @foreach (var line in group.Lines)
                                 {
                                     var on = Included(line);
-                                    <tr class="@(on ? null : "off")">
+                                    <tr @key="line.Ingredient.Id" class="@(on ? null : "off")">
                                         <td><input class="ck" type="checkbox" checked="@on" aria-label="Include @line.Ingredient.Name.ToLowerInvariant()" @onchange="() => Toggle(line)" /></td>
                                         <td>
                                             @line.Ingredient.Name
@@ -70,7 +72,11 @@
                                         </td>
                                         <td class="amt">@UnitService.Format(line.Quantity, line.Ingredient)</td>
                                         <td class="col-source"><PriceTag Source="line.Source" Long="true" /></td>
-                                        <td class="num">@(line.Source == PriceSource.None ? "—" : Money.Peso(line.Price))</td>
+                                        <td class="num">
+                                            <InlinePrice Ingredient="line.Ingredient" Price="prices.GetValueOrDefault(line.Ingredient.Id)" Amount="line.Price"
+                                                         Unpriced="line.Source == PriceSource.None" Household="line.Source == PriceSource.Household"
+                                                         OnSave="(price, per) => SavePriceAsync(line.Ingredient, price, per)" />
+                                        </td>
                                     </tr>
                                 }
                             }
@@ -121,6 +127,8 @@
 
     private GroceryList? list;
     private IReadOnlyList<PlannedDish> dishes = [];
+    private IReadOnlyDictionary<long, EffectivePrice> prices = new Dictionary<long, EffectivePrice>();
+    private string? priceStatus;
     private readonly HashSet<long> excluded = [];
     private string ticketName = $"Groceries for {PhTime.ShortDate(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)}";
     private bool loading = true;
@@ -169,7 +177,7 @@
         loadError = null;
         try
         {
-            (list, dishes) = await Grocery.BuildListAsync(GroceryQuery.ParseKeys(DishesParam), People, Meals);
+            (list, dishes, prices) = await Grocery.BuildListAsync(GroceryQuery.ParseKeys(DishesParam), People, Meals);
             if (dishes.Count > 0 && dishes.Count <= 3) ticketName = string.Join(", ", dishes.Select(d => d.Recipe.Name));
             if (ticketName.Length > 80) ticketName = ticketName[..80];
         }
@@ -190,6 +198,28 @@
         finally
         {
             loading = false;
+        }
+    }
+
+    // Saves the household price, then works this line out again; the total follows.
+    private async Task<string?> SavePriceAsync(Ingredient ingredient, decimal price, decimal per)
+    {
+        try
+        {
+            prices = await Prices.SetAndReloadAsync(ingredient.Id, price, per);
+            if (prices.GetValueOrDefault(ingredient.Id) is { } saved) list = GroceryMath.Reprice(list!, ingredient.Id, saved);
+            priceStatus = $"Saved: {ingredient.Name.ToLowerInvariant()} is {Money.Peso(price)} per {PriceUnits.LabelFor(per, ingredient, prices.GetValueOrDefault(ingredient.Id)?.Default)} for your household.";
+            StateHasChanged();   // the editor calls this, not a Blazor event, so re-render the row and total
+            return null;
+        }
+        catch (SessionExpiredException)
+        {
+            return null;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Saving a household price from the shopping list failed");
+            return "Couldn't save. Check your connection and try again.";
         }
     }
 

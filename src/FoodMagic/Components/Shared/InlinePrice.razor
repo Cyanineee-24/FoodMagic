@@ -1,0 +1,160 @@
+@* A price cell that can be edited where it is: a pencil turns it into a peso input, a "per" dropdown
+   (same amounts as the Household prices page) and Save / Cancel. Enter saves, Escape cancels.
+   The page does the saving (OnSave returns an error message, or null when it worked). *@
+
+@if (editing)
+{
+    <div class="ip-edit" role="group" aria-label="@($"New price for {Name}")" @onkeydown="OnEscape">
+        <div class="ip-fields">
+            <label class="ip-price">
+                <span aria-hidden="true">₱</span>
+                <input @ref="input" class="input ip-input" type="text" inputmode="decimal" autocomplete="off"
+                       aria-label="@($"Price for {Name}, in pesos")" @bind="text" @bind:event="oninput" @onkeydown="OnInputKeyAsync"
+                       aria-invalid="@(error is null ? null : "true")" aria-describedby="@ErrorId" disabled="@busy" />
+            </label>
+            <label class="ip-per">
+                <span>per</span>
+                <select class="input ip-select" aria-label="@($"Price is per what amount of {Name}")" @bind="per" disabled="@busy">
+                    @foreach (var unit in PriceUnits.For(Ingredient, Price?.Default))
+                    {
+                        <option value="@Key(unit.PerQuantity)">@unit.Label</option>
+                    }
+                </select>
+            </label>
+        </div>
+        <div class="ip-actions">
+            <button class="btn ip-save" type="button" @onclick="SaveAsync" disabled="@busy">@(busy ? "Saving…" : "Save")</button>
+            <button class="ip-cancel" type="button" @onclick="CancelAsync" disabled="@busy">Cancel</button>
+        </div>
+        <FieldMessage Id="@ErrorId" Text="@error" />
+    </div>
+}
+else
+{
+    <span class="ip-view">
+        <span class="ip-amount">
+            @if (Unpriced)
+            {
+                <span>—</span>
+            }
+            else
+            {
+                <span>@Money.Peso(Amount)</span>
+            }
+            @if (Household && !Unpriced)
+            {
+                <span class="ip-note">Household price</span>
+            }
+        </span>
+        @if (Editable)
+        {
+            <button @ref="pencil" class="ip-pencil" type="button" aria-label="@($"{(Unpriced ? "Set" : "Edit")} the price of {Name}")" @onclick="Start">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+            </button>
+        }
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public Ingredient Ingredient { get; set; } = default!;
+    /// <summary>The ingredient's current price, for the dropdown's amounts and starting choice.</summary>
+    [Parameter] public EffectivePrice? Price { get; set; }
+    /// <summary>What this row costs.</summary>
+    [Parameter] public decimal Amount { get; set; }
+    [Parameter] public bool Unpriced { get; set; }
+    /// <summary>Shows "Household price" under the amount.</summary>
+    [Parameter] public bool Household { get; set; }
+    [Parameter] public bool Editable { get; set; } = true;
+    /// <summary>Saves (price in pesos, per amount in base units). Returns an error to show, or null.</summary>
+    [Parameter, EditorRequired] public Func<decimal, decimal, Task<string?>> OnSave { get; set; } = default!;
+
+    private bool editing;
+    private string text = "";
+    private string per = "";
+    private string? error;
+    private bool busy;
+    private ElementReference input;
+    private ElementReference pencil;
+    private bool focusInput;
+    private bool focusPencil;
+
+    private string Name => Ingredient.Name.ToLowerInvariant();
+    private string ErrorId => $"ip-error-{Ingredient.Id}";
+
+    private static string Key(decimal perQuantity) => perQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private void Start()
+    {
+        text = Price?.Source == PriceSource.Household ? UnitService.Number(Price.PricePhp) : "";
+        per = Key(PriceUnits.StartingPer(Ingredient, Price));
+        error = null;
+        editing = true;
+        focusInput = true;
+    }
+
+    private void Close()
+    {
+        editing = false;
+        error = null;
+        focusPencil = true;
+    }
+
+    private Task CancelAsync()
+    {
+        Close();
+        return Task.CompletedTask;
+    }
+
+    private void OnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !busy) Close();
+    }
+
+    private async Task OnInputKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy) return;
+        if (PriceUnits.ParsePrice(text) is not { } value)
+        {
+            error = PriceUnits.PriceError;
+            focusInput = true;
+            return;
+        }
+
+        var perQuantity = decimal.TryParse(per, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var q) && q > 0
+            ? q
+            : PriceUnits.StartingPer(Ingredient, Price);
+
+        busy = true;
+        error = null;
+        try
+        {
+            error = await OnSave(value, perQuantity);
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        if (error is null) Close();
+        else focusInput = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusInput && editing)
+        {
+            focusInput = false;
+            await input.FocusAsync();
+        }
+        else if (focusPencil && !editing && Editable)
+        {
+            focusPencil = false;
+            try { await pencil.FocusAsync(); } catch (InvalidOperationException) { }
+        }
+    }
+}

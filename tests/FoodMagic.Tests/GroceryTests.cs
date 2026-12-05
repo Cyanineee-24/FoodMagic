@@ -284,3 +284,80 @@ public class GroceryQueryTests
         Assert.Equal(new HashSet<long> { 12, 34 }, GroceryQuery.ParseIds("12,34,x,-1"));
     }
 }
+
+public class InlinePriceTests
+{
+    private static readonly Dictionary<long, EffectivePrice> Prices = new()
+    {
+        [Catalog.Chicken.Id] = new(Catalog.Chicken.Id, 200, 1000, "1 kg", PriceSource.DaMarket, null),
+        [Catalog.Garlic.Id] = new(Catalog.Garlic.Id, 140, 1000, "1 kg", PriceSource.DaMarket, null),
+        [Catalog.BayLeaves.Id] = new(Catalog.BayLeaves.Id, 20, 20, "20 leaves", PriceSource.DtiSrp, null),
+        [Catalog.SoySauce.Id] = new(Catalog.SoySauce.Id, 21.25m, 350, "350 ml bottle", PriceSource.DtiSrp, null),
+    };
+
+    private static readonly RecipeDetail Adobo = Catalog.Recipe("Chicken adobo", 4, (Catalog.Chicken, 300), (Catalog.Garlic, 30), (Catalog.SoySauce, 120), (Catalog.BayLeaves, 3));
+
+    [Theory]
+    [InlineData("45", 45)]
+    [InlineData("₱1,250.505", 1250.51)]
+    [InlineData(" 12.5 ", 12.5)]
+    public void Typed_prices_are_read_to_the_centavo(string text, decimal expected) => Assert.Equal(expected, PriceUnits.ParsePrice(text));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("abc")]
+    [InlineData("1000001")]
+    public void Bad_prices_are_refused(string text) => Assert.Null(PriceUnits.ParsePrice(text));
+
+    [Fact]
+    public void Editor_starts_on_the_households_amount_then_the_defaults_then_a_base_amount()
+    {
+        var garlicDefault = new DefaultPrice { IngredientId = Catalog.Garlic.Id, PricePhp = 140, PerQuantity = 1000, PerLabel = "1 kg", Source = "DA_MARKET" };
+        Assert.Equal(40, PriceUnits.StartingPer(Catalog.Garlic, new(Catalog.Garlic.Id, 25, 40, "1 head (40 g)", PriceSource.Household, garlicDefault)));
+        Assert.Equal(1000, PriceUnits.StartingPer(Catalog.Garlic, new(Catalog.Garlic.Id, 140, 1000, "1 kg", PriceSource.DaMarket, garlicDefault)));
+        Assert.Equal(1000, PriceUnits.StartingPer(Catalog.Garlic, null));
+        Assert.Equal(1, PriceUnits.StartingPer(new Ingredient { BaseUnit = "pc" }, null));
+    }
+
+    [Fact]
+    public void Repricing_a_line_changes_only_that_line_and_the_total()
+    {
+        var list = GroceryMath.Build([new(Adobo, 4)], Catalog.Fridge(), Prices);
+        var before = list.Total;
+        var chicken = list.Lines.Single(l => l.Ingredient == Catalog.Chicken);
+        Assert.Equal(60, chicken.Price);   // 300 g at ₱200/kg
+
+        var cheaper = new EffectivePrice(Catalog.Chicken.Id, 180, 1000, "1 kg", PriceSource.Household, null, "Ana");
+        var after = GroceryMath.Reprice(list, Catalog.Chicken.Id, cheaper);
+
+        var line = after.Lines.Single(l => l.Ingredient == Catalog.Chicken);
+        Assert.Equal((300m, 54m, PriceSource.Household), (line.Quantity, line.Price, line.Source));
+        Assert.Equal(before - 6, after.Total);
+        Assert.Equal(list.Lines.Select(l => l.Ingredient.Id), after.Lines.Select(l => l.Ingredient.Id));   // nothing moves
+        Assert.Equal(list.Lines.Where(l => l.Ingredient != Catalog.Chicken), after.Lines.Where(l => l.Ingredient != Catalog.Chicken));
+    }
+
+    [Fact]
+    public void Repricing_a_pack_uses_the_amount_needed_not_the_rounded_up_packs()
+    {
+        var list = GroceryMath.Build([new(Adobo, 4)], Catalog.Fridge(), Prices);
+        var bay = list.Lines.Single(l => l.Ingredient == Catalog.BayLeaves);
+        Assert.Equal(20, bay.Quantity);   // one pack of 20 leaves for the 3 needed
+
+        // Bought loose by the piece now: pay for the 3 leaves needed, not the pack of 20.
+        var after = GroceryMath.Reprice(list, Catalog.BayLeaves.Id, new EffectivePrice(Catalog.BayLeaves.Id, 2, 1, "1 pc", PriceSource.Household, null));
+        var line = after.Lines.Single(l => l.Ingredient == Catalog.BayLeaves);
+        Assert.Equal((3m, 6m), (line.Quantity, line.Price));
+    }
+
+    [Fact]
+    public void Repricing_a_ticket_item_rounds_to_the_new_packs()
+    {
+        var item = new GroceryTicketItem { IngredientId = Catalog.Garlic.Id, QuantityNeeded = 50, PricePhp = 7, PriceSource = "DA_MARKET" };
+        var perHead = new EffectivePrice(Catalog.Garlic.Id, 25, 40, "1 head (40 g)", PriceSource.Household, null);
+        Assert.Equal((80m, 50m), GroceryMath.Reprice(item, perHead));   // 2 whole heads
+        Assert.Equal((50m, 8m), GroceryMath.Reprice(item, perHead with { PricePhp = 150, PerQuantity = 1000, PerLabel = "1 kg" }));
+    }
+}

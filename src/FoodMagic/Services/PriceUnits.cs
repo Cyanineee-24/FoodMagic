@@ -46,6 +46,25 @@ public static class PriceUnits
         return list.DistinctBy(u => u.PerQuantity).ToList();
     }
 
+    /// <summary>
+    /// The amount the price editor starts on: the household's own amount if it set one, else the default
+    /// price's, else 1 kg / 1 L / 1 pc.
+    /// </summary>
+    public static decimal StartingPer(Ingredient ingredient, EffectivePrice? price) =>
+        price is { Source: PriceSource.Household, PerQuantity: > 0 } ? price.PerQuantity
+        : price?.Default?.PerQuantity is > 0 ? price.Default.PerQuantity
+        : price is { PerQuantity: > 0 } ? price.PerQuantity
+        : ingredient.BaseUnit == "pc" ? 1 : 1000;
+
+    /// <summary>A price typed by the user ("45", "₱1,250.50"): more than ₱0 and at most ₱1,000,000, to the centavo. Null if not.</summary>
+    public static decimal? ParsePrice(string? text)
+    {
+        var value = UnitService.ParseAmount((text ?? "").Replace("₱", "").Trim());
+        return value is null or <= 0 or > 1_000_000 ? null : decimal.Round(value.Value, 2, MidpointRounding.AwayFromZero);
+    }
+
+    public const string PriceError = "Enter a price in pesos, like 45.";
+
     /// <summary>"1 kg", "1 head (40 g)", or the default's own label when the amount is the same. Unknown amounts: "300 g".</summary>
     public static string LabelFor(decimal perQuantity, Ingredient? ingredient, DefaultPrice? defaultPrice)
     {

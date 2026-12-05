@@ -1,0 +1,177 @@
+.ip-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.ip-amount {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.ip-note {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    white-space: nowrap;
+}
+
+.ip-pencil {
+    width: 44px;
+    height: 44px;
+    margin-right: -6px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex: none;
+    transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.ip-pencil:hover {
+    background: var(--border-row);
+    color: var(--text);
+}
+
+.ip-edit {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    text-align: left;
+    white-space: normal;
+}
+
+.ip-fields {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+}
+
+.ip-price,
+.ip-per {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 400;
+}
+
+.ip-price span {
+    font-weight: 700;
+}
+
+.ip-per span {
+    color: var(--text-2);
+    font-size: 14px;
+}
+
+.ip-input {
+    width: 96px;
+    height: 44px;
+    text-align: right;
+    border: 2px solid var(--green);
+    padding: 0 10px;
+    text-decoration: none;
+}
+
+.ip-select {
+    width: auto;
+    max-width: 180px;
+    height: 44px;
+    padding: 0 8px 0 10px;
+    font-size: 14px;
+}
+
+.ip-actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.ip-save {
+    height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+}
+
+.ip-cancel {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ip-cancel:hover {
+    background: var(--border-row);
+}
+
+.ip-edit ::deep .field-error {
+    margin: 0;
+    text-align: right;
+}
+
+@media (max-width: 640px) {
+    .ip-view {
+        gap: 2px;
+    }
+
+    .ip-note {
+        white-space: normal;
+        width: min-content;
+        text-align: right;
+        line-height: 1.25;
+    }
+
+    .ip-pencil {
+        margin-right: -8px;
+    }
+
+    .ip-fields {
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .ip-per {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+    }
+
+    .ip-select {
+        width: 108px;
+        max-width: 108px;
+    }
+
+    .ip-edit {
+        margin-right: -4px;
+    }
+
+    .ip-actions {
+        gap: 2px;
+    }
+
+    .ip-input {
+        width: 88px;
+    }
+
+    .ip-save {
+        padding: 0 10px;
+    }
+
+    .ip-cancel {
+        padding: 0 6px;
+    }
+}

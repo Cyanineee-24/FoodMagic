@@ -118,7 +118,12 @@ public sealed record GroceryLine(
     PriceSource Source,
     string FirstDish,
     IReadOnlyList<string> AlsoFor,
-    bool AmountEstimated = false);
+    bool AmountEstimated = false,
+    decimal? Needed = null)
+{
+    /// <summary>The amount to buy before rounding up to whole packs (what a new price is worked out from).</summary>
+    public decimal ToBuy => Needed ?? Quantity;
+}
 
 /// <summary>A dish heading on the shopping list, with its lines and subtotal.</summary>
 public sealed record GroceryGroup(string Dish, IReadOnlyList<GroceryLine> Lines)

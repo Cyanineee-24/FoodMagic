@@ -70,7 +70,7 @@ public sealed class GroceryService(
     }
 
     /// <summary>The shopping list for the chosen dishes, from today's fridge and prices.</summary>
-    public async Task<(GroceryList List, IReadOnlyList<PlannedDish> Dishes)> BuildListAsync(IReadOnlyList<RecipeKey> keys, int people,
+    public async Task<(GroceryList List, IReadOnlyList<PlannedDish> Dishes, IReadOnlyDictionary<long, EffectivePrice> Prices)> BuildListAsync(IReadOnlyList<RecipeKey> keys, int people,
         IReadOnlyCollection<string> mealTypes, CancellationToken ct = default)
     {
         var dishes = new List<PlannedDish>();
@@ -85,7 +85,7 @@ public sealed class GroceryService(
 
         var fridge = await recipes.GetFridgeAsync();
         var priceList = await prices.GetEffectiveAsync();
-        return (GroceryMath.Build(dishes, fridge, priceList), dishes);
+        return (GroceryMath.Build(dishes, fridge, priceList), dishes, priceList);
     }
 
     /// <summary>Saves the list as an active ticket (dishes and items together). Returns the ticket id.</summary>
@@ -193,6 +193,27 @@ public sealed class GroceryService(
         {
             return new Dictionary<RecipeKey, string>();
         }
+    }
+
+    /// <summary>
+    /// Puts the household's new price on one item of a saved ticket (amount re-rounded to its packs, cost,
+    /// source). Row Level Security only lets the ticket's own household change it. Returns the updated item.
+    /// </summary>
+    public async Task<GroceryTicketItem> RepriceItemAsync(GroceryTicketItem item, EffectivePrice price)
+    {
+        var (quantity, cost) = GroceryMath.Reprice(item, price);
+        var client = await currentUser.GetClientAsync();
+        await client.From<GroceryTicketItem>()
+            .Filter("id", Operator.Equals, item.Id.ToString(CultureInfo.InvariantCulture))
+            .Set(i => i.QuantityNeeded, quantity)
+            .Set(i => i.PricePhp, cost)
+            .Set(i => i.PriceSource, price.SourceCode)
+            .Update(new Supabase.Postgrest.QueryOptions { Returning = Supabase.Postgrest.QueryOptions.ReturnType.Minimal });
+
+        item.QuantityNeeded = quantity;
+        item.PricePhp = cost;
+        item.PriceSource = price.SourceCode;
+        return item;
     }
 
     public async Task<TicketSummary?> GetTicketAsync(Guid id) =>

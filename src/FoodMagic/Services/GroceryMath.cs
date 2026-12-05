@@ -138,9 +138,10 @@ public static partial class GroceryMath
                 continue;
             }
 
-            var (quantity, cost) = PriceFor(ShoppingAmount(toBuy, n.Ingredient.BaseUnit), price);
+            var shopping = ShoppingAmount(toBuy, n.Ingredient.BaseUnit);
+            var (quantity, cost) = PriceFor(shopping, price);
             lines.Add(new GroceryLine(n.Ingredient, quantity, cost, price?.Source ?? PriceSource.None,
-                n.Dishes[0], n.Dishes.Skip(1).ToList(), estimated));
+                n.Dishes[0], n.Dishes.Skip(1).ToList(), estimated, shopping));
         }
 
         var order = dishes.Select(d => d.Recipe.Name).Distinct().ToList();
@@ -151,6 +152,28 @@ public static partial class GroceryMath
             .ToList();
         return new GroceryList(groups, skipped, unpriced);
     }
+
+    /// <summary>
+    /// The list after the household sets a new price for one ingredient: that line's amount (whole packs or
+    /// loose), cost and source are worked out again. Lines keep their places, so nothing jumps while you look.
+    /// </summary>
+    public static GroceryList Reprice(GroceryList list, long ingredientId, EffectivePrice price) =>
+        list with
+        {
+            Groups = list.Groups.Select(g => g with
+            {
+                Lines = g.Lines.Select(l =>
+                {
+                    if (l.Ingredient.Id != ingredientId) return l;
+                    var (quantity, cost) = PriceFor(l.ToBuy, price);
+                    return l with { Quantity = quantity, Price = cost, Source = price.Source };
+                }).ToList(),
+            }).ToList(),
+        };
+
+    /// <summary>A saved ticket item with a new price: the same amount, re-rounded to the new price's packs, and its cost.</summary>
+    public static (decimal Quantity, decimal Price) Reprice(GroceryTicketItem item, EffectivePrice price) =>
+        PriceFor(item.QuantityNeeded, price);
 
     /// <summary>The plan page's per-dish estimate: what's missing for this one dish and its cost.</summary>
     public static DishEstimate Estimate(

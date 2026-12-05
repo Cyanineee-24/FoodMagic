@@ -291,7 +291,7 @@
     {
         editing = row.Id;
         editText = price?.Source == PriceSource.Household ? UnitService.Number(price.PricePhp) : "";
-        editPer = Key(price?.Source == PriceSource.Household ? price.PerQuantity : PerQuantity(row, price));
+        editPer = Key(PriceUnits.StartingPer(row, price));
         editError = null;
         actionError = null;
         focusEdit = true;
@@ -313,10 +313,10 @@
 
     private async Task SaveAsync(Ingredient row)
     {
-        var value = UnitService.ParseAmount(editText.Replace("₱", ""));
-        if (value is null or <= 0 or > 1_000_000)
+        var value = PriceUnits.ParsePrice(editText);
+        if (value is null)
         {
-            editError = "Enter a price in pesos, like 45.";
+            editError = PriceUnits.PriceError;
             return;
         }
 
@@ -328,7 +328,7 @@
             var per = decimal.TryParse(editPer, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var q) && q > 0
                 ? q
                 : PerQuantity(row, price);
-            await Prices.SetAsync(row.Id, decimal.Round(value.Value, 2), per);
+            await Prices.SetAsync(row.Id, value.Value, per);
             status = $"Saved: {row.Name.ToLowerInvariant()} is {Money.Peso(value.Value)} per {PriceUnits.LabelFor(per, row, price?.Default)} for your household.";
             editing = null;
             prices = await Prices.GetEffectiveAsync();

@@ -63,6 +63,13 @@ public sealed class PriceService(CurrentUser currentUser, HouseholdService house
         });
     }
 
+    /// <summary>Sets the household's price, then reads every price back so the new one carries its label and who set it.</summary>
+    public async Task<IReadOnlyDictionary<long, EffectivePrice>> SetAndReloadAsync(long ingredientId, decimal price, decimal perQuantity)
+    {
+        await SetAsync(ingredientId, price, perQuantity);
+        return await GetEffectiveAsync();
+    }
+
     public async Task ResetAsync(long ingredientId)
     {
         var me = await households.GetMeAsync();

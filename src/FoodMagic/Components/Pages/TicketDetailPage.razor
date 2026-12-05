@@ -1,5 +1,6 @@
 @page "/grocery/tickets/{Id:guid}"
 @inject GroceryService Grocery
+@inject PriceService Prices
 @inject ILogger<TicketDetailPage> Logger
 
 <PageTitle>@(ticket?.Ticket.Name ?? "Grocery ticket") · Food Magic</PageTitle>
@@ -93,6 +94,7 @@
 
             <section class="items" aria-labelledby="items-title">
                 <h2 id="items-title" class="h-sm">@(ticket.IsArchived ? "What was bought" : "Shopping list")</h2>
+                <p class="sr-only" role="status">@priceStatus</p>
                 <div class="table-card">
                     <table>
                         <thead>
@@ -115,7 +117,7 @@
                             @foreach (var item in ticket.Items.OrderByDescending(i => i.Included))
                             {
                                 var ingredient = ingredients.GetValueOrDefault(item.IngredientId);
-                                <tr class="@(item.Included ? null : "off")">
+                                <tr @key="item.Id" class="@(item.Included ? null : "off")">
                                     <td><b>@(ingredient?.Name ?? "Ingredient")</b>@if (!item.Included)
                                         {
                                             <span class="sub">left off this list</span>
@@ -132,12 +134,33 @@
                                                 default: <span class="st archived">Not checked</span> break;
                                             }
                                         </td>
-                                        <td class="num">@Money.Peso(ticket.IsArchived ? GroceryMath.SpentFor(item) : item.PricePhp)</td>
+                                        <td class="num">
+                                            @if (ticket.IsArchived || ingredient is null)
+                                            {
+                                                @Money.Peso(ticket.IsArchived ? GroceryMath.SpentFor(item) : item.PricePhp)
+                                            }
+                                            else
+                                            {
+                                                <InlinePrice Ingredient="ingredient" Price="prices.GetValueOrDefault(item.IngredientId)" Amount="item.PricePhp"
+                                                             Household="@(item.PriceSource == "HOUSEHOLD")" OnSave="(price, per) => SavePriceAsync(item, ingredient, price, per)" />
+                                            }
+                                        </td>
                                     }
                                     else
                                     {
                                         <td><PriceTag Source="EffectivePrice.ParseSource(item.PriceSource)" /></td>
-                                        <td class="num">@(item.PriceSource == "NONE" ? "—" : Money.Peso(item.PricePhp))</td>
+                                        <td class="num">
+                                            @if (ingredient is null)
+                                            {
+                                                @(item.PriceSource == "NONE" ? "—" : Money.Peso(item.PricePhp))
+                                            }
+                                            else
+                                            {
+                                                <InlinePrice Ingredient="ingredient" Price="prices.GetValueOrDefault(item.IngredientId)" Amount="item.PricePhp"
+                                                             Unpriced="@(item.PriceSource == "NONE")" Household="@(item.PriceSource == "HOUSEHOLD")"
+                                                             OnSave="(price, per) => SavePriceAsync(item, ingredient, price, per)" />
+                                            }
+                                        </td>
                                     }
                                 </tr>
                             }
@@ -161,6 +184,8 @@
     private TicketSummary? ticket;
     private IReadOnlyDictionary<RecipeKey, string> photos = new Dictionary<RecipeKey, string>();
     private IReadOnlyDictionary<long, Ingredient> ingredients = new Dictionary<long, Ingredient>();
+    private IReadOnlyDictionary<long, EffectivePrice> prices = new Dictionary<long, EffectivePrice>();
+    private string? priceStatus;
     private bool loading = true;
     private string? loadError;
 
@@ -189,6 +214,7 @@
             ticket = await Grocery.GetTicketAsync(Id);
             photos = ticket is null ? photos : await Grocery.GetDishPhotosAsync([ticket]);
             ingredients = await Grocery.GetIngredientsAsync();
+            if (ticket is not null && !ticket.IsArchived) prices = await Prices.GetEffectiveAsync();
         }
         catch (SessionExpiredException)
         {
@@ -201,6 +227,28 @@
         finally
         {
             loading = false;
+        }
+    }
+
+    // Saves the household price, then puts it on this ticket's row; Planned and the total follow.
+    private async Task<string?> SavePriceAsync(GroceryTicketItem item, Ingredient ingredient, decimal price, decimal per)
+    {
+        try
+        {
+            prices = await Prices.SetAndReloadAsync(ingredient.Id, price, per);
+            if (prices.GetValueOrDefault(ingredient.Id) is { } saved) await Grocery.RepriceItemAsync(item, saved);
+            priceStatus = $"Saved: {ingredient.Name.ToLowerInvariant()} is {Money.Peso(price)} per {PriceUnits.LabelFor(per, ingredient, prices.GetValueOrDefault(ingredient.Id)?.Default)}. This row is now {Money.Peso(item.PricePhp)}.";
+            StateHasChanged();   // the editor calls this, not a Blazor event, so re-render the row and total
+            return null;
+        }
+        catch (SessionExpiredException)
+        {
+            return null;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Saving a household price from ticket {Id} failed", Id);
+            return "Couldn't save. Check your connection and try again.";
         }
     }
 

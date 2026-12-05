@@ -55,10 +55,10 @@ Built as a student project (CSIT321-style course) for the client Venz Virni T. B
 
 ### Grocery
 - **Plan**: set a budget, food types and people, leave out dislikes, then pick dishes. Each dish card shows its photo and the estimated cost of what's missing.
-- **Shopping list**: ingredients merged across dishes, minus what's in the fridge, staples skipped, each line priced. A budget bar warns when you go over. Untick lines you don't need, name the list and save it as a ticket.
+- **Shopping list**: ingredients merged across dishes, minus what's in the fridge, staples skipped, each line priced. A budget bar warns when you go over. Untick lines you don't need, name the list and save it as a ticket. The pencil next to a price edits the household price right there (price + "per" unit, Enter saves, Escape cancels); the line and total update at once.
 - **Tickets**: active tickets (shopping / in cart) and archived ones, with small dish photos.
 - **Ticket detail**: dishes (with photos), what was planned and bought, budget, planned and spent amounts. **Reuse this list** starts a new plan with the same dishes.
-- **Household prices**: every ingredient's default price and source (DTI SRP or DA market). Set your own price **per any unit** (1 kg, 500 g, 250 g, 1 head, 1 dozen...). Your price wins for your household; Reset goes back to the default.
+- **Household prices**: every ingredient's default price and source (DTI SRP or DA market). Set your own price **per any unit** (1 kg, 500 g, 250 g, 1 head, 1 dozen...). Your price wins for your household; Reset goes back to the default. Single prices can also be edited inline on the shopping list and on an active ticket.
 
 ### Cart check-in
 - After shopping, mark each item **Bought** (with the actual amount, in any unit) or **Not bought**.
@@ -287,7 +287,7 @@ src/FoodMagic/
     Layout/        MainLayout (top bar: logo, nav, search, avatar), AuthLayout (photo + form)
     Pages/         one .razor per screen (see Pages above)
     Shared/        AuthPhoto, AuthForm, ConfirmDialog, CookConfirmDialog, EditIngredientDialog,
-                   RecipeCard, PhotoFill, DishThumb, Chip, PriceTag, EmptyState, ErrorBanner,
+                   RecipeCard, PhotoFill, DishThumb, Chip, PriceTag, InlinePrice, EmptyState, ErrorBanner,
                    LoadingSkeleton, FieldMessage, ...
   Models/          C# records for the tables (Tables, Households, Fridge, Recipes, Grocery, Forms)
   Services/
