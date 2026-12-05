@@ -77,7 +77,8 @@
                 </div>
             </section>
 
-            <section class="card col stack-16" aria-labelledby="dislikes-title">
+            <div class="col side-col">
+            <section class="card stack-16" aria-labelledby="dislikes-title">
                 <div>
                     <h2 id="dislikes-title" class="h-card">My dislikes</h2>
                     <p class="muted" style="margin: 4px 0 0">Filled in for you in Grocery and Cook. You can still change them for a single search.</p>
@@ -142,6 +143,56 @@
                     }
                 </div>
             </section>
+
+            <section class="card stack-16" aria-labelledby="hh-dislikes-title">
+                <div>
+                    <h2 id="hh-dislikes-title" class="h-card">Household dislikes</h2>
+                    <p class="muted" style="margin: 4px 0 0">Everyone's dislikes. Cook and Grocery leave these out when you're cooking for the whole household.</p>
+                </div>
+
+                @if (dislikesError is null)
+                {
+                    <div class="all-dislikes">
+                        <h3 class="members-title">All together (@householdDislikes.Combined.Count)</h3>
+                        @if (householdDislikes.Combined.Count == 0)
+                        {
+                            <p class="secondary" style="margin: 0">No one in the household has dislikes yet.</p>
+                        }
+                        else
+                        {
+                            <ul class="chips" aria-label="All household dislikes">
+                                @foreach (var d in householdDislikes.Combined)
+                                {
+                                    <li><Chip Text="@d.Name" /></li>
+                                }
+                            </ul>
+                        }
+                    </div>
+
+                    <ul class="member-dislikes" aria-label="Dislikes by member">
+                        @foreach (var md in householdDislikes.Members)
+                        {
+                            <li class="md">
+                                <span class="md-name">@md.Member.Name@(md.Member.IsYou ? " (you)" : "")</span>
+                                @if (md.Dislikes.Count == 0)
+                                {
+                                    <span class="muted md-none">No dislikes</span>
+                                }
+                                else
+                                {
+                                    <ul class="chips" aria-label="@($"{md.Member.Name}'s dislikes")">
+                                        @foreach (var d in md.Dislikes)
+                                        {
+                                            <li><Chip Text="@d.Name" /></li>
+                                        }
+                                    </ul>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+            </div>
         </div>
     }
 </div>
@@ -162,6 +213,7 @@
     private Me? me;
     private List<Member> members = [];
     private List<Ingredient> dislikes = [];
+    private HouseholdDislikes householdDislikes = HouseholdDislikes.Empty;
     private bool loading = true;
     private string? loadError;
     private string? dislikesError;
@@ -217,7 +269,8 @@
         dislikesError = null;
         try
         {
-            dislikes = [.. await Households.GetDislikesAsync()];
+            householdDislikes = await Households.GetHouseholdDislikesAsync();
+            dislikes = [.. householdDislikes.Mine];
         }
         catch (SessionExpiredException)
         {
@@ -308,12 +361,14 @@
         }
         search = "";
         results = [];
+        householdDislikes = await Households.GetHouseholdDislikesAsync();
     });
 
     private Task RemoveDislikeAsync(Ingredient ingredient) => SaveAsync(async () =>
     {
         await Households.RemoveDislikeAsync(ingredient.Id);
         dislikes.RemoveAll(d => d.Id == ingredient.Id);
+        householdDislikes = await Households.GetHouseholdDislikesAsync();
     });
 
     private async Task SaveAsync(Func<Task> action)

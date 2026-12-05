@@ -42,11 +42,13 @@
             </div>
         </div>
 
+        <CookingForPicker Value="cookingFor" ValueChanged="SetCookingForAsync" Name="cook-for" />
+
         <div>
             <span class="lbl">Leave out</span>
             @if (leaveOut.Count == 0)
             {
-                <p class="muted small" style="margin: 0">Nothing. Your dislikes on the <a href="household">Household page</a> are filled in here.</p>
+                <p class="muted small" style="margin: 0">Nothing. Dislikes from the <a href="household">Household page</a> are filled in here.</p>
             }
             else
             {
@@ -59,7 +61,7 @@
             }
             @if (leaveOutChanged)
             {
-                <button type="button" class="link-button small" @onclick="ResetLeaveOutAsync">Use my saved dislikes</button>
+                <button type="button" class="link-button small" @onclick="ResetLeaveOutAsync">@(cookingFor == CookingFor.JustMe ? "Use my saved dislikes" : "Use the household's dislikes")</button>
             }
         </div>
 
@@ -84,7 +86,7 @@
                 @if (!loading && loadError is null && results is { HiddenByDislikes: > 0 })
                 {
                     <p class="hidden-line">
-                        @(results.HiddenByDislikes == 1 ? "1 recipe" : $"{results.HiddenByDislikes} recipes") @(showHidden ? "with" : "hidden because of") your dislikes@(showHidden ? " are shown" : "").
+                        @(results.HiddenByDislikes == 1 ? "1 recipe" : $"{results.HiddenByDislikes} recipes") @(showHidden ? "with" : "hidden because of") left-out ingredients@(showHidden ? " are shown" : "").
                         <button type="button" class="link-button" @onclick="ToggleHiddenAsync">@(showHidden ? "Hide them" : "Show them")</button>
                     </p>
                 }
@@ -187,6 +189,8 @@
 
 @code {
     [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+    /// <summary>"me" = Just me; otherwise the whole household (the default).</summary>
+    [SupplyParameterFromQuery(Name = "for")] private string? ForParam { get; set; }
     /// <summary>Set by the recipe page after deleting a recipe, to confirm it.</summary>
     [SupplyParameterFromQuery(Name = "deleted")] private string? DeletedName { get; set; }
     [SupplyParameterFromQuery(Name = "meal")] private string? MealParam { get; set; }
@@ -197,6 +201,8 @@
     private List<Ingredient> leaveOut = [];
     private List<Ingredient> savedDislikes = [];
     private bool leaveOutChanged;
+    private HouseholdDislikes householdDislikes = HouseholdDislikes.Empty;
+    private CookingFor cookingFor = CookingFor.Household;
     private bool showHidden;
     private bool cookNowOnly;
 
@@ -220,7 +226,9 @@
         if (PeopleParam is { } p) people = Math.Clamp(p, 1, 20);
         try
         {
-            savedDislikes = [.. await Households.GetDislikesAsync()];
+            cookingFor = DislikeView.Parse(ForParam);
+            householdDislikes = await Households.GetHouseholdDislikesAsync();
+            savedDislikes = [.. householdDislikes.For(cookingFor)];
             leaveOut = [.. savedDislikes];
         }
         catch (SessionExpiredException)
@@ -288,6 +296,16 @@
     {
         leaveOut.RemoveAll(i => i.Id == ingredient.Id);
         leaveOutChanged = true;
+        return SearchAsync();
+    }
+
+    // Whole household = everyone's dislikes combined; Just me = only mine. Starts the leave-out list again.
+    private Task SetCookingForAsync(CookingFor who)
+    {
+        cookingFor = who;
+        savedDislikes = [.. householdDislikes.For(who)];
+        leaveOut = [.. savedDislikes];
+        leaveOutChanged = false;
         return SearchAsync();
     }
 

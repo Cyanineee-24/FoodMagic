@@ -143,3 +143,34 @@
 .suggest-item:active {
     transform: scale(0.99);
 }
+
+/* Right column: My dislikes, then Household dislikes. */
+.side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.member-dislikes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.md {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-row);
+}
+
+.md-name {
+    font-weight: 700;
+    min-width: 120px;
+}
+
+.md-none {
+    font-size: 14px;
+}

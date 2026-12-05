@@ -1,0 +1,26 @@
+@* "Cooking for": whose dislikes are left out on Cook and Grocery. Whole household is the default. *@
+<fieldset class="cf">
+    <legend class="cf-legend">@Legend</legend>
+    <div class="cf-opts">
+        @foreach (var (who, label) in Choices)
+        {
+            var on = Value == who;
+            <label class="cf-opt @(on ? "on" : null)">
+                <input type="radio" name="@Name" checked="@on" @onchange="() => ValueChanged.InvokeAsync(who)" disabled="@Disabled" />
+                <span>@label</span>
+            </label>
+        }
+    </div>
+</fieldset>
+
+@code {
+    private static readonly (CookingFor Who, string Label)[] Choices =
+        [(CookingFor.Household, "Whole household"), (CookingFor.JustMe, "Just me")];
+
+    [Parameter] public CookingFor Value { get; set; }
+    [Parameter] public EventCallback<CookingFor> ValueChanged { get; set; }
+    /// <summary>Radio group name; unique per page.</summary>
+    [Parameter] public string Name { get; set; } = "cooking-for";
+    [Parameter] public string Legend { get; set; } = "Cooking for";
+    [Parameter] public bool Disabled { get; set; }
+}

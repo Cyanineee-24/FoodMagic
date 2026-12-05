@@ -386,3 +386,7 @@ fieldset {
 .make:hover:not(:disabled) {
     box-shadow: 0 6px 16px rgba(217, 102, 31, 0.35);
 }
+
+.for-pick {
+    margin-bottom: 12px;
+}

@@ -1,0 +1,58 @@
+.cf {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.cf-legend {
+    display: block;
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.cf-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cf-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--border-input);
+    border-radius: 12px;
+    background: var(--white);
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.cf-opt:hover {
+    border-color: var(--green-line);
+    background: #F8FAF4;
+}
+
+.cf-opt.on {
+    border: 2px solid var(--green);
+    padding: 0 13px;
+    background: #F1F5EA;
+    font-weight: 700;
+}
+
+.cf-opt input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--green);
+}
+
+.cf-opt:has(input:focus-visible) {
+    box-shadow: var(--focus);
+}

@@ -112,6 +112,27 @@ public sealed class HouseholdService(CurrentUser currentUser, SupabaseFactory fa
         return ingredients.Models;
     }
 
+    /// <summary>
+    /// Every member's dislikes and all of them combined. Other members' rows are readable (not editable)
+    /// once migration 015 is run; before that, only your own show.
+    /// </summary>
+    public async Task<HouseholdDislikes> GetHouseholdDislikesAsync()
+    {
+        var members = await GetMembersAsync();
+        if (members.Count == 0) return HouseholdDislikes.Empty;
+
+        var client = await currentUser.GetClientAsync();
+        var rows = await client.From<UserDislike>()
+            .Filter("user_id", Operator.In, members.Select(m => (object)m.Id.ToString()).ToList())
+            .Get();
+
+        var ids = rows.Models.Select(d => (object)d.IngredientId).Distinct().ToList();
+        var ingredients = ids.Count == 0
+            ? []
+            : (await client.From<Ingredient>().Filter("id", Operator.In, ids).Get()).Models;
+        return DislikeView.Build(members, rows.Models, ingredients);
+    }
+
     public async Task AddDislikeAsync(long ingredientId)
     {
         var client = await currentUser.GetClientAsync();

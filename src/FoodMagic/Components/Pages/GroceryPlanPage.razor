@@ -62,6 +62,7 @@
 
             <div>
                 <span class="lbl">4. Leave out</span>
+                <div class="for-pick"><CookingForPicker Value="cookingFor" ValueChanged="SetCookingForAsync" Name="plan-for" Legend="Dislikes of" /></div>
                 <ul class="chips" aria-label="Ingredients left out">
                     @foreach (var i in leaveOut)
                     {
@@ -95,7 +96,7 @@
                         }
                     </div>
                 }
-                <p class="muted small" style="margin: 8px 0 0">From your saved dislikes. Changes only apply to this list.</p>
+                <p class="muted small" style="margin: 8px 0 0">@(cookingFor == CookingFor.JustMe ? "From your saved dislikes." : "Everyone's dislikes in the household.") Changes only apply to this list.</p>
             </div>
         </aside>
 
@@ -197,6 +198,8 @@
     [SupplyParameterFromQuery(Name = "meals")] private string? MealsParam { get; set; }
     [SupplyParameterFromQuery(Name = "dishes")] private string? DishesParam { get; set; }
     [SupplyParameterFromQuery(Name = "out")] private string? OutParam { get; set; }
+    /// <summary>"me" = Just me; otherwise the whole household (the default).</summary>
+    [SupplyParameterFromQuery(Name = "for")] private string? ForParam { get; set; }
     [SupplyParameterFromQuery(Name = "add")] private string? AddParam { get; set; }
     [SupplyParameterFromQuery(Name = "reuse")] private Guid? ReuseParam { get; set; }
 
@@ -206,6 +209,8 @@
     private List<string> meals = ["lunch", "dinner"];
     private int people = 4;
     private List<Ingredient> leaveOut = [];
+    private HouseholdDislikes householdDislikes = HouseholdDislikes.Empty;
+    private CookingFor cookingFor = CookingFor.Household;
     private HashSet<RecipeKey> selected = [];
     private IReadOnlyList<Ingredient>? catalog;
     private int activeTickets;
@@ -232,7 +237,8 @@
         try
         {
             catalog = await Fridge.GetIngredientsAsync();
-            var dislikes = await Households.GetDislikesAsync();
+            cookingFor = DislikeView.Parse(ForParam);
+            householdDislikes = await Households.GetHouseholdDislikesAsync();
             var tickets = await Grocery.GetTicketsAsync();
             activeTickets = tickets.Count(t => !t.IsArchived);
 
@@ -244,7 +250,7 @@
             if (RecipeKey.Parse(AddParam) is { } add) selected.Add(add);
 
             var outIds = GroceryQuery.ParseIds(OutParam);
-            leaveOut = OutParam is null ? [.. dislikes] : catalog.Where(i => outIds.Contains(i.Id)).ToList();
+            leaveOut = OutParam is null ? [.. householdDislikes.For(cookingFor)] : catalog.Where(i => outIds.Contains(i.Id)).ToList();
 
             if (ReuseParam is { } reuseId && tickets.FirstOrDefault(t => t.Ticket.Id == reuseId) is { } old)
             {
@@ -326,6 +332,17 @@
     private Task SetPeopleAsync(int value)
     {
         people = Math.Clamp(value, 1, 30);
+        return LoadAsync();
+    }
+
+    // Whole household = everyone's dislikes combined; Just me = only mine. Starts the leave-out list again,
+    // and unticks dishes that use something now left out.
+    private Task SetCookingForAsync(CookingFor who)
+    {
+        cookingFor = who;
+        leaveOut = [.. householdDislikes.For(who)];
+        var outIds = leaveOut.Select(i => i.Id).ToHashSet();
+        selected.RemoveWhere(k => plan?.Dishes.FirstOrDefault(d => d.Recipe.Key == k)?.Recipe.Lines.Any(l => l.Ingredient is { } ing && outIds.Contains(ing.Id)) == true);
         return LoadAsync();
     }
 
