@@ -32,25 +32,28 @@ Built as a student project (CSIT321-style course) for the client Venz Virni T. B
 
 ### Accounts and households
 - Sign up and log in with email and password (Supabase Auth). Forgot password and reset password by email.
-- When registering, either **create a household** or **join one** with an invite code.
+- When registering, either **create a household** or **join one** with an invite code. After registering you're sent to Login with an "Account created" banner and your email filled in.
+- An invite link (`/join?code=FM-7K2Q9P`) keeps the code through Register or Login, so the new member lands in the right household.
 - Invite codes look like `FM-7K2Q9P` (6 letters/digits). The Household page shows the code, the members, and lets you leave.
+- **Dislikes**: each member keeps their own list. The Household page also shows everyone's dislikes (read only), and Cook and Grocery can leave out either **the whole household's** dislikes or **just mine**.
 - All data (fridge, tickets, prices, own recipes, photos) belongs to the household and is shared by its members.
 
 ### Fridge
-- Search the ingredient list (about 150 ingredients, Filipino and English names, e.g. "Sitaw (string beans)") and add an amount.
+- Search the ingredient list (173 built-in ingredients, Filipino and English names and common synonyms, e.g. "Sitaw (string beans)") and add an amount. Search boxes work with the keyboard (↑/↓, Enter, Escape) and have a clear (×) button.
+- Not on the list? **Add a household ingredient** (name, category, unit, optional price). Only your household sees it.
 - **Unit dropdown**: enter amounts in any unit the ingredient allows (g, kg, head, clove, piece, cup, dozen, tray...). The amount is converted and stored in the ingredient's base unit.
 - Amounts are shown in a friendly way: `1 kg`, `3 heads`, `130 g (about 3 heads)`, `18 pc (1½ dozen)`.
-- Edit an item (amount with −/+ steps in the chosen unit, staple setting) or remove it.
+- Edit an item (amount with −/+ steps in the chosen unit, staple setting), or remove it with the trash button: a confirm, then an **Undo** toast for a few seconds.
 - **Pantry staples** (salt, oil, soy sauce...) are assumed at home: never put on shopping lists and never deducted when cooking.
 - Filter by category, search the fridge, see who updated it last.
 
 ### Cook
 - Pick a food type (breakfast, lunch, dinner, snack, dessert, drink) and the number of people.
 - Results are grouped: **can cook now**, **missing 1 to 2 ingredients**, and other matches. Each card has the dish photo, source, facts, and what's missing.
-- **Leave out** ingredients (your dislikes); recipes using them are hidden, with a "Show them" option.
+- **Leave out** ingredients (the household's dislikes, or just yours); recipes using them are hidden, with a "Show them" option.
 - Recipes come from our 28 built-in Filipino recipes, the household's own recipes, and the **Spoonacular** library.
 - **Add a recipe** (primary button above the results): name, tagline, food type, servings, times, difficulty, ingredients with units, numbered method steps, and an optional photo (JPG or PNG, up to 2 MB).
-- Recipe page: photo, facts, servings scaling, ingredient check against the fridge, **Cook this** (deducts the used amounts, then a "Cooked …!" dialog lists what came out of the fridge) and **Add missing to grocery**.
+- Recipe page: photo, facts, servings scaling (kept in the address, so a reload keeps it), ingredient check against the fridge, **Cook this** (deducts the used amounts, then a "Cooked …!" dialog lists what came out of the fridge) and **Add missing to grocery**.
 - **Delete recipe** on recipes your household added (never built-in or Spoonacular ones), with a confirm dialog. It also deletes the recipe's photo from storage.
 
 ### Grocery
@@ -80,7 +83,7 @@ Built as a student project (CSIT321-style course) for the client Venz Virni T. B
 | Storage | Supabase Storage, public buckets `recipe-images` (current) and `recipe-photos` (older uploads). |
 | Recipes | **Spoonacular API**, called only from the server, results cached. |
 | Client library | `Supabase` NuGet package (supabase-csharp) 8.x. |
-| Styling | Plain CSS: one `wwwroot/app.css` with CSS variables plus scoped `.razor.css` files. No Bootstrap, no JavaScript frameworks. |
+| Styling | Plain CSS: one `wwwroot/app.css` with CSS variables plus scoped `.razor.css` files. No Bootstrap, no JavaScript frameworks (one small plain-JS helper for search dropdowns). |
 | Tests | xUnit (`tests/FoodMagic.Tests`). |
 
 ---
@@ -93,7 +96,7 @@ Built as a student project (CSIT321-style course) for the client Venz Virni T. B
 
 ### 2. Set up Supabase
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open the **SQL editor** and run every file in `supabase/migrations/` **in number order** (001, 002, ... 013). Each one is safe to run more than once. See [Database migrations](#database-migrations).
+2. Open the **SQL editor** and run every file in `supabase/migrations/` **in number order** (001, 002, ... 015). Each one is safe to run more than once. See [Database migrations](#database-migrations).
 3. Copy the project URL, the anon (publishable) key and the secret (service) key.
 
 ### 3. Get a Spoonacular key
@@ -147,6 +150,8 @@ Run in order in the Supabase SQL editor.
 | `011_recipe_images.sql` | `recipes.image_url` (only `/images/recipes/...` or `https://`), photos for the 28 built-in recipes, `image_url` in `create_household_recipe`, the public `recipe-images` bucket (JPG/PNG, 2 MB, household folders). |
 | `012_recipe_image_delete.sql` | Lets a household see its own storage folder, which Supabase needs before it will delete a photo. |
 | `013_onion_and_egg_units.sql` | Red onion is 100 g per piece everywhere; eggs and salted eggs by the dozen (12) and tray (30). |
+| `014_household_ingredients.sql` | Household-only ingredients (`ingredients.household_id`, names unique per household), `create_household_ingredient`, 22 more built-in ingredients with units and prices, "Spaghetti (pasta)". |
+| `015_household_dislikes.sql` | Members can read (not change) each other's dislikes, for the Household dislikes card and "Cooking for: whole household". |
 
 ---
 
@@ -155,8 +160,8 @@ Run in order in the Supabase SQL editor.
 | Route | Page |
 |---|---|
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | Accounts (split screen with a food photo) |
-| `/join` | Join a household with an invite code |
-| `/household` | Household name, invite code, members, leave |
+| `/join` | Join a household with an invite code (`?code=` fills it in) |
+| `/household` | Household name, invite code, members, your dislikes, household dislikes, leave |
 | `/` | Dashboard |
 | `/fridge` | Fridge list, add, edit |
 | `/fridge/cart/{ticket}` | Cart check-in |
@@ -184,6 +189,7 @@ Run in order in the Supabase SQL editor.
 ### Cooking
 - A recipe is checked against the fridge, scaled to the number of people (pieces round up).
 - **Cook this** deducts the scaled amounts in one database transaction and writes the cook log. Amounts never go below 0, and staples are never deducted.
+- Afterwards a "Cooked …!" dialog lists what was used (up to five lines, then "and N more") with **View fridge** and **Done**, and the recipe's status line is worked out again from the new fridge.
 
 ### Grocery list and prices
 - Ingredients are merged across the chosen dishes, scaled, and the fridge is subtracted. Staples are skipped.
@@ -192,6 +198,7 @@ Run in order in the Supabase SQL editor.
   - Packaged (DTI) items are bought in whole packs.
   - Fresh food sold by weight is priced proportionally, rounded up to the peso.
   - A household price set per a different unit follows that unit: per kg is by weight, per head is whole heads.
+- Editing a price inline (shopping list or active ticket) saves the household price and reprices that line from the amount actually needed, so a line that was a whole pack can become a loose amount. On a ticket the row's amount, price and source are saved too.
 - Money is Philippine pesos, shown as `₱1,240`, stored as `numeric(10,2)`.
 
 ### Tickets and check-in
@@ -272,7 +279,8 @@ The app follows the client-approved page designs closely: layout, copy, spacing 
 
 - Every input has a visible label (or an accessible name in tables); icon-only buttons have `aria-label`.
 - Tap targets are at least 44px; text contrast is at least 4.5:1; icons are inline SVG, never emoji.
-- Dialogs move focus to their first safe button (Cancel) and close with Escape.
+- Dialogs are `role="dialog"` / `alertdialog` with `aria-modal` and close with Escape. Questions start on the safe button (Cancel); the "Cooked" dialog starts on Done and keeps Tab inside it. The Fridge remove and Cook dialogs put focus back on the button that opened them.
+- Search dropdowns follow the ARIA combobox pattern (`aria-expanded`, `aria-activedescendant`, listbox options).
 - Desktop first, but nothing scrolls sideways at 375px wide. Wide tables scroll inside their card.
 - Checked with an automated audit (labels, names, target sizes, contrast, one `h1`, duplicate ids, sideways scroll) on every page at 1440px and 375px.
 
@@ -287,20 +295,20 @@ src/FoodMagic/
     Layout/        MainLayout (top bar: logo, nav, search, avatar), AuthLayout (photo + form)
     Pages/         one .razor per screen (see Pages above)
     Shared/        AuthPhoto, AuthForm, ConfirmDialog, CookConfirmDialog, CookedDialog, EditIngredientDialog,
-                   RecipeCard, PhotoFill, DishThumb, Chip, PriceTag, InlinePrice, EmptyState, ErrorBanner,
-                   LoadingSkeleton, FieldMessage, ...
+                   SearchCombobox, CookingForPicker, RecipeCard, PhotoFill, DishThumb, Chip, PriceTag,
+                   InlinePrice, EmptyState, ErrorBanner, LoadingSkeleton, FieldMessage, ...
   Models/          C# records for the tables (Tables, Households, Fridge, Recipes, Grocery, Forms)
   Services/
     Supabase*, CurrentUser, SessionRefresher, AuthService, AuthCookie   sessions and auth
-    HouseholdService, InviteCode                                        households
-    IngredientCatalog, FridgeService, UnitService                       ingredients, fridge, units
+    HouseholdService, InviteCode, Dislikes                              households, dislikes
+    IngredientCatalog, NewIngredient, FridgeService, UnitService        ingredients, fridge, units
     RecipeService, RecipeMath, RecipeLook, RecipeCache,
     SpoonacularClient, SpoonacularMapper                                recipes and cooking
     GroceryService, GroceryMath, PriceService, PriceUnits, CartMath     grocery, prices, check-in
-    Money, PhTime, FriendlyErrors                                       pesos, Manila time, messages
-  wwwroot/         app.css, images/
+    Money, PhTime, FriendlyErrors, ComboboxNav                          pesos, Manila time, messages, search keys
+  wwwroot/         app.css, images/, js/combobox.js (tiny helper so arrow keys don't scroll the page)
 tests/FoodMagic.Tests/   xUnit tests
-supabase/migrations/     001 to 013
+supabase/migrations/     001 to 015
 ```
 
 Business logic lives in Services (mostly pure static classes like `GroceryMath`, `RecipeMath`, `UnitService`, `CartMath`) so it can be unit tested; `.razor` files only load data and show it.
@@ -313,10 +321,13 @@ Business logic lives in Services (mostly pure static classes like `GroceryMath`,
 dotnet test
 ```
 
-290 xUnit tests cover:
+360 xUnit tests cover:
 - units: conversion, friendly display, dropdown options, re-expressing amounts
 - recipes: scaling, missing ingredients, deductions, Spoonacular mapping and ingredient matching
-- grocery: merging across dishes, fridge subtraction, staples, shopping amounts, pack vs loose pricing, household prices per unit
+- grocery: merging across dishes, fridge subtraction, staples, shopping amounts, pack vs loose pricing, household prices per unit, inline repricing
+- ingredients and dislikes: household-only ingredients (name rules, synonyms), household vs "just me" dislikes
+- search dropdowns: keyboard navigation (wrapping up and down)
+- cooking: what the "Cooked" dialog lists
 - cart check-in: validation, amounts in other units, progress
 - households and sessions: invite codes, tokens, refresh, safe redirects
 - recipe images: allowed URLs, upload types, slugs (checked against migration 011), which storage files a delete may touch
@@ -332,7 +343,9 @@ Features are also checked in a real browser against the Supabase project, at des
 - Keep business logic in Services, not in `.razor` files, and add tests for it.
 - After a change: `dotnet build` with no new warnings, run the tests, and check the page in the browser at desktop and phone width.
 - Database changes go in a **new numbered migration**; never edit one that has already been run.
-- Never commit keys, and never add `Co-Authored-By` or AI attribution lines to commit messages (`.claude/settings.json` turns them off for Claude Code).
+- Commit messages follow **Conventional Commits** with a scope, e.g. `feat(grocery): …`, `fix(auth): …`, `docs(readme): …`.
+- Never commit keys, and never add `Co-Authored-By` or AI attribution lines to commit messages.
+- `brand/`, `docs/`, `mockups/` and the AI-assistant notes are kept locally and are not in the repository.
 
 ---
 
