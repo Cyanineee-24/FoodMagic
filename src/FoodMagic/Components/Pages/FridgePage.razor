@@ -133,9 +133,10 @@
 
             <div>
                 <label class="label" for="q">Ingredient</label>
-                <input @ref="addInput" class="input @(selected is not null ? "picked" : null)" id="q" type="search" autocomplete="off"
-                       placeholder="Search, e.g. kangkong" aria-describedby="q-help"
-                       @bind="addSearch" @bind:event="oninput" @bind:after="OnAddSearchChanged" disabled="@(catalog is null)" />
+                <SearchCombobox @ref="addBox" TItem="Ingredient" Id="q" Items="addResults" ItemText="i => i.Name" ItemDetail="AddDetail"
+                                OnSelect="Pick" ListLabel="Matching ingredients" Disabled="@(catalog is null)"
+                                @bind-Value="addSearch" @bind-Value:after="OnAddSearchChanged"
+                                class="@($"input {(selected is not null ? "picked" : "")}")" placeholder="Search, e.g. kangkong" aria-describedby="q-help" />
                 @if (addSearch.Trim().Length > 0)
                 {
                     @if (addResults.Count == 0)
@@ -149,23 +150,8 @@
                             </button>
                         }
                     }
-                    else
-                    {
-                        <ul class="results" aria-label="Matching ingredients">
-                            @foreach (var r in addResults)
-                            {
-                                var on = selected?.Id == r.Id;
-                                <li>
-                                    <button type="button" class="res @(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => Pick(r)">
-                                        <span class="res-name">@r.Name</span>
-                                        <span class="res-unit">@UnitService.UnitWord(r.BaseUnit)@(r.IsHouseholdOwn ? " · yours" : "")</span>
-                                    </button>
-                                </li>
-                            }
-                        </ul>
-                    }
                 }
-                <p id="q-help" class="sr-only">Type to search, then choose an ingredient from the list.</p>
+                <p id="q-help" class="sr-only">Type to search, then use the arrow keys and Enter, or click, to choose an ingredient.</p>
                 @if (pickError is not null)
                 {
                     <p class="field-error">@pickError</p>
@@ -300,7 +286,8 @@
     private string search = "";
     private bool showAll;
 
-    private ElementReference addInput;
+    private SearchCombobox<Ingredient>? addBox;
+    private static string AddDetail(Ingredient i) => UnitService.UnitWord(i.BaseUnit) + (i.IsHouseholdOwn ? " · yours" : "");
     private string addSearch = "";
     private IReadOnlyList<Ingredient> addResults = [];
     private Ingredient? selected;
@@ -408,7 +395,10 @@
         addStaple = existing?.IsStaple ?? ingredient.IsStaple;
     }
 
-    private async Task FocusAddAsync() => await addInput.FocusAsync();
+    private async Task FocusAddAsync()
+    {
+        if (addBox is not null) await addBox.FocusAsync();
+    }
 
     private async Task AddAsync()
     {

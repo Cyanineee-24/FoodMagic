@@ -109,8 +109,10 @@
 
                 <div class="add-dislike">
                     <label class="label" for="addd">Add a dislike</label>
-                    <input class="input" id="addd" type="search" autocomplete="off" placeholder="Search ingredients, e.g. okra"
-                           aria-describedby="addd-status" @bind="search" @bind:event="oninput" @bind:after="OnSearchChanged" />
+                    <SearchCombobox TItem="Ingredient" Id="addd" Items="results" ItemText="i => i.Name" ItemDetail="i => i.Category"
+                                    OnSelect="AddDislikeAsync" ListLabel="Matching ingredients"
+                                    @bind-Value="search" @bind-Value:after="OnSearchChanged"
+                                    class="input" placeholder="Search ingredients, e.g. okra" aria-describedby="addd-status" />
                     <div id="addd-status" class="sr-only" role="status">@SearchStatus</div>
                     @if (search.Trim().Length > 0)
                     {
@@ -129,20 +131,6 @@
                         else if (results.Count == 0)
                         {
                             <p class="muted suggest-note">No ingredients match “@search.Trim()”.</p>
-                        }
-                        else
-                        {
-                            <ul class="suggest" aria-label="Matching ingredients">
-                                @foreach (var r in results)
-                                {
-                                    <li>
-                                        <button type="button" class="suggest-item" @onclick="() => AddDislikeAsync(r)" disabled="@saving">
-                                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
-                                            @r.Name <span class="muted">· @r.Category</span>
-                                        </button>
-                                    </li>
-                                }
-                            </ul>
                         }
                     }
                 </div>

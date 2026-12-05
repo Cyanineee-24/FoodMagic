@@ -76,22 +76,14 @@
                 {
                     <div class="add-out">
                         <label class="label" for="out-search">Leave out an ingredient</label>
-                        <input class="input" id="out-search" type="search" autocomplete="off" placeholder="e.g. ampalaya" @bind="outSearch" @bind:event="oninput" />
+                        <SearchCombobox TItem="Ingredient" Id="out-search" Items="OutMatches" ItemText="i => i.Name" OnSelect="AddLeaveOutAsync"
+                                        ListLabel="Ingredients to leave out" @bind-Value="outSearch" class="input" placeholder="e.g. ampalaya" />
                         @if (outSearch.Trim().Length > 0 && catalog is not null)
                         {
                             var found = IngredientCatalog.Search(catalog, outSearch, 6).Where(i => leaveOut.All(l => l.Id != i.Id)).ToList();
                             @if (found.Count == 0)
                             {
                                 <p class="muted small" style="margin: 6px 0 0">No ingredient called “@outSearch.Trim()”.</p>
-                            }
-                            else
-                            {
-                                <ul class="results">
-                                    @foreach (var f in found)
-                                    {
-                                        <li><button type="button" class="res" @onclick="() => AddLeaveOutAsync(f)">@f.Name</button></li>
-                                    }
-                                </ul>
                             }
                         }
                     </div>
@@ -346,7 +338,10 @@
         return LoadAsync();
     }
 
-    private Task RemoveLeaveOutAsync(Ingredient ingredient)
+    private IReadOnlyList<Ingredient> OutMatches =>
+        catalog is null || outSearch.Trim().Length == 0 ? [] : IngredientCatalog.Search(catalog, outSearch, 6).Where(i => leaveOut.All(l => l.Id != i.Id)).ToList();
+
+        private Task RemoveLeaveOutAsync(Ingredient ingredient)
     {
         leaveOut.RemoveAll(i => i.Id == ingredient.Id);
         return LoadAsync();

@@ -1,0 +1,149 @@
+@* A search box with a list of matches, following the ARIA combobox pattern. Every search-with-suggestions
+   box in the app uses it, so they all behave the same:
+     Down / Up    move the highlight (wrapping; the highlighted option scrolls into view)
+     Enter        picks the highlighted option
+     Escape       closes the list (the text stays)
+     Tab          leaves the box and closes the list
+   Moving the mouse over an option moves the same highlight; clicking picks it.
+   Messages such as "No ingredient called …" stay with the page, outside this component. *@
+@typeparam TItem
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<input @ref="input" @attributes="InputAttributes" id="@Id" type="text" role="combobox" autocomplete="off"
+       aria-autocomplete="list" aria-expanded="@(IsOpen ? "true" : "false")" aria-controls="@(IsOpen ? ListId : null)"
+       aria-activedescendant="@(IsOpen && active >= 0 ? OptionId(active) : null)"
+       value="@Value" disabled="@Disabled"
+       @oninput="OnInputAsync" @onkeydown="OnKeyDownAsync" @onblur="Close" />
+@if (IsOpen)
+{
+    <ul class="cb-list" id="@ListId" role="listbox" aria-label="@ListLabel">
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            var index = i;
+            var item = Items[i];
+            var detail = ItemDetail?.Invoke(item);
+            <li id="@OptionId(index)" role="option" aria-selected="@(index == active ? "true" : "false")"
+                class="cb-opt @(index == active ? "active" : null)"
+                @onmousedown:preventDefault @onmouseenter="() => active = index" @onclick="() => SelectAsync(item)">
+                <span class="cb-text">@ItemText(item)</span>
+                @if (!string.IsNullOrEmpty(detail))
+                {
+                    <span class="cb-detail">@detail</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>The input's id (for its &lt;label for&gt;); the list and options get ids from it.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    /// <summary>The matches to show for the current text. Empty means no list.</summary>
+    [Parameter] public IReadOnlyList<TItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TItem, string> ItemText { get; set; } = default!;
+    /// <summary>Optional second line on the right, e.g. "grams" or "Produce".</summary>
+    [Parameter] public Func<TItem, string?>? ItemDetail { get; set; }
+    [Parameter] public EventCallback<TItem> OnSelect { get; set; }
+    [Parameter] public string ListLabel { get; set; } = "Matches";
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>class, placeholder, aria-describedby, aria-invalid, aria-label… go on the input.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? InputAttributes { get; set; }
+
+    private ElementReference input;
+    private IJSObjectReference? module;
+    private int active = -1;        // highlighted option, -1 = none
+    private bool closed;            // closed by Escape, Tab, leaving the box or picking; typing opens it again
+    private bool reveal;
+
+    private string ListId => $"{Id}-list";
+    private string OptionId(int index) => $"{Id}-opt-{index}";
+    private bool IsOpen => !Disabled && !closed && Value.Trim().Length > 0 && Items.Count > 0;
+
+    public ValueTask FocusAsync() => input.FocusAsync();
+
+    protected override void OnParametersSet()
+    {
+        if (active >= Items.Count) active = -1;   // the matches changed under the highlight
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/combobox.js");
+                await module.InvokeVoidAsync("init", input);
+            }
+            if (reveal && module is not null && active >= 0)
+            {
+                reveal = false;
+                await module.InvokeVoidAsync("reveal", OptionId(active));
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException)
+        {
+            // Keyboard still works without the helper; only the browser's default key actions aren't stopped.
+        }
+    }
+
+    private async Task OnInputAsync(ChangeEventArgs e)
+    {
+        closed = false;
+        active = -1;
+        await ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown":
+            case "ArrowUp":
+                if (Value.Trim().Length == 0 || Items.Count == 0) return;
+                closed = false;
+                active = ComboboxNav.Move(active, Items.Count, e.Key == "ArrowDown" ? 1 : -1);
+                reveal = true;
+                break;
+            case "Enter":
+                if (IsOpen && active >= 0) await SelectAsync(Items[active]);
+                break;
+            case "Escape":
+                Close();
+                break;
+            case "Tab":
+                Close();
+                break;
+        }
+    }
+
+    private async Task SelectAsync(TItem item)
+    {
+        Close();
+        await OnSelect.InvokeAsync(item);
+    }
+
+    private void Close()
+    {
+        closed = true;
+        active = -1;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

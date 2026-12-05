@@ -1,0 +1,45 @@
+.cb-list {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--white);
+    box-shadow: 0 6px 18px rgba(43, 29, 20, 0.08);
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.cb-opt {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.cb-text {
+    font-weight: 600;
+    min-width: 0;
+}
+
+.cb-detail {
+    flex: none;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* The highlighted option (keyboard or mouse): soft green with a green edge, in the brand colours. */
+.cb-opt.active {
+    background: var(--green-soft);
+    color: var(--green-dark);
+    box-shadow: inset 3px 0 0 var(--green);
+}
+
+.cb-opt.active .cb-detail {
+    color: var(--green-dark);
+}

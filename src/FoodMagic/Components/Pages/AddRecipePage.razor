@@ -75,10 +75,11 @@
                     var row = rows[i];
                     <div class="ing-row">
                         <div class="row">
-                            <input class="input @(row.Ingredient is not null ? "picked" : null)" type="search" autocomplete="off"
-                                   aria-label="Ingredient @(i + 1)" placeholder="Search, e.g. squash"
-                                   value="@row.Search" @oninput="e => OnRowSearch(row, e.Value?.ToString())"
-                                   aria-invalid="@Invalid($"row{i}")" aria-describedby="row@(i)-error" />
+                            <SearchCombobox TItem="Ingredient" Id="@($"ing-{i}")" Items="RowMatches(row)" ItemText="x => x.Name" ItemDetail="x => UnitService.UnitWord(x.BaseUnit)"
+                                            OnSelect="x => Pick(row, x)" ListLabel="@($"Matching ingredients for row {i + 1}")"
+                                            Value="@row.Search" ValueChanged="v => OnRowSearch(row, v)"
+                                            class="@($"input {(row.Ingredient is not null ? "picked" : "")}")" aria-label="@($"Ingredient {i + 1}")" placeholder="Search, e.g. squash"
+                                            aria-invalid="@Invalid($"row{i}")" aria-describedby="@($"row{i}-error")" />
                             <input class="input" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount @(i + 1)"
                                    @bind="row.Amount" aria-invalid="@Invalid($"row{i}")" />
                             @if (row.Ingredient is null)
@@ -105,15 +106,6 @@
                             @if (matches.Count == 0)
                             {
                                 <p class="muted results-note">No ingredient called “@row.Search.Trim()”. Try another name, like “pechay” or “bok choy”.</p>
-                            }
-                            else
-                            {
-                                <ul class="results" aria-label="Matching ingredients for row @(i + 1)">
-                                    @foreach (var m in matches)
-                                    {
-                                        <li><button type="button" class="res" @onclick="() => Pick(row, m)"><span class="res-name">@m.Name</span><span class="res-unit">@UnitService.UnitWord(m.BaseUnit)</span></button></li>
-                                    }
-                                </ul>
                             }
                         }
                         <FieldMessage Id="@($"row{i}-error")" Text="@Error($"row{i}")" />
@@ -243,6 +235,10 @@
 
     private string? Error(string key) => errors.GetValueOrDefault(key);
     private string? Invalid(string key) => errors.ContainsKey(key) ? "true" : null;
+
+    // Matches for an ingredient row while it is being searched (none once an ingredient is picked).
+    private IReadOnlyList<Ingredient> RowMatches(Row row) =>
+        catalog is null || row.Ingredient is not null || row.Search.Trim().Length == 0 ? [] : IngredientCatalog.Search(catalog, row.Search, 6);
 
     private void OnRowSearch(Row row, string? text)
     {
