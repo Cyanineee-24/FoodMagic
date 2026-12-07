@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/appsettings.Development.json
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+.git/
+.claude/
+tests/
+supabase/
+brand/
+docs/
+mockups/
+*.md
